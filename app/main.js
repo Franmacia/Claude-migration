@@ -1,6 +1,16 @@
 (function () {
   "use strict";
 
+  // Inyecta estilos críticos vía JS para que siempre ganen sobre cualquier CSS cacheado.
+  (function () {
+    var s = document.createElement("style");
+    s.textContent = [
+      ".mtg-card.tapped::after,.mtg-card.tapped::before{content:none!important;}",
+      ".mtg-card.tapped{transform:rotate(90deg) scale(0.72)!important;filter:saturate(0.72)!important;transform-origin:center center!important;}"
+    ].join("\n");
+    document.head.appendChild(s);
+  }());
+
   const STORAGE_KEY = "partidas-de-magic-tabletop-state-v1";
   const phases = [
     "Setup",
