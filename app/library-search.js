@@ -25,12 +25,18 @@
 
   function searchPlayerForEffect(fallbackPlayer, sourceData, targetText, context) {
     const oracle = String(sourceData.oracle_text || "").toLowerCase();
-    if (!/target player|target opponent|its controller|that player|opponent's library/.test(oracle)) return fallbackPlayer;
+    const needsTargetPlayer = /target player|target opponent|its controller|that player|opponent's library|owner of target|shuffles it into their library/.test(oracle);
+    if (!needsTargetPlayer) return fallbackPlayer;
     const target = String(targetText || "").toLowerCase();
     const matched = context.state.players.find((player) =>
       target.includes(player.name.toLowerCase()) || target.includes(player.id.toLowerCase())
     );
-    return matched || fallbackPlayer;
+    if (matched) return matched;
+    if (context.state.players.length <= 1) return fallbackPlayer;
+    const names = context.state.players.map((player, index) => (index + 1) + ". " + player.name).join("\n");
+    const answer = window.prompt("¿Qué jugador busca en su biblioteca?\n" + names, "1");
+    const chosen = context.state.players[Number(answer) - 1];
+    return chosen || fallbackPlayer;
   }
 
   function inferLibrarySearch(sourceData) {
@@ -100,10 +106,15 @@
       filter.label = "valor de mana " + filter.value;
     }
 
+    const destination = inferLibraryDestination(oracle);
+    const shuffleMentioned = oracle.includes("shuffle");
+    // "shuffle ... and put ... on top" means shuffle first, then place on top
+    const shuffleFirst = destination === "top" && shuffleMentioned && /shuffle.*on top|on top.*shuffle/.test(oracle);
     return {
       filter,
-      destination: inferLibraryDestination(oracle),
-      shuffle: oracle.includes("shuffle"),
+      destination,
+      shuffle: shuffleMentioned && !shuffleFirst,
+      shuffleFirst,
       reveal: oracle.includes("reveal"),
       tapped: /battlefield tapped|onto the battlefield tapped|enters? tapped/.test(oracle),
       note: "Filtro inferido desde " + sourceData.name + "."
@@ -111,8 +122,8 @@
   }
 
   function inferSpecialLibrarySearch(sourceData, oracle) {
-    if (!/shuffles? it into (his|her|their|its) owner's library/.test(oracle)) return null;
-    if (!/reveals? the top card of (his|her|their|that player's|its owner's) library/.test(oracle)) return null;
+    if (!/shuffles? it into (?:his|her|their|its)(?: owner's)? library/.test(oracle)) return null;
+    if (!/reveals? the top card of (?:his|her|their|its|that player's|its owner's) library/.test(oracle)) return null;
     if (!/permanent card/.test(oracle)) return null;
     return {
       filter: { kind: "top_reveal", label: "carta superior revelada" },
@@ -241,6 +252,7 @@
     if (!matches(name, search.filter, context, { index: libraryIndex })) return;
     player.library.splice(libraryIndex, 1);
     player.libraryCount = player.library.length;
+    if (search.shuffleFirst) shufflePlayerLibrary(player, "baraja antes de colocar encima con " + search.sourceName + ".", context);
     moveResult(player, name, search.destination, search, context);
     if (search.shuffle) shufflePlayerLibrary(player, "baraja despues de buscar con " + search.sourceName + ".", context);
     context.registerSeen(name, player.name, search.destination, "Buscada en biblioteca con " + search.sourceName + ".");
