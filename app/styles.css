@@ -1123,6 +1123,80 @@ body {
   margin-bottom: 8px;
 }
 
+.deck-load-modal[hidden] {
+  display: none;
+}
+
+.deck-load-modal {
+  align-items: center;
+  display: grid;
+  inset: 0;
+  justify-items: center;
+  padding: 18px;
+  position: fixed;
+  z-index: 70;
+}
+
+.deck-load-backdrop {
+  background: rgba(13, 19, 23, 0.52);
+  inset: 0;
+  position: absolute;
+}
+
+.deck-load-panel {
+  background: #fbfcfb;
+  border: 1px solid rgba(255, 255, 255, 0.74);
+  border-radius: 8px;
+  box-shadow: 0 24px 70px rgba(13, 19, 23, 0.34);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 540px;
+  padding: 16px;
+  position: relative;
+  width: 100%;
+}
+
+.deck-load-head {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.deck-load-head h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.deck-load-hint {
+  color: var(--muted);
+  font-size: 12px;
+  margin: 0;
+}
+
+.deck-load-textarea {
+  border: 1px solid #cdd3d8;
+  border-radius: 5px;
+  font-family: monospace;
+  font-size: 12px;
+  height: 220px;
+  padding: 8px;
+  resize: vertical;
+  width: 100%;
+}
+
+.deck-load-foot {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
+.deck-load-foot-right {
+  display: flex;
+  gap: 8px;
+}
+
 .library-search-modal[hidden] {
   display: none;
 }

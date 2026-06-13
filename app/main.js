@@ -57,6 +57,14 @@
     librarySearchStatus: document.getElementById("librarySearchStatus"),
     librarySearchCloseBtn: document.getElementById("librarySearchCloseBtn"),
     librarySearchShuffleBtn: document.getElementById("librarySearchShuffleBtn"),
+    deckLoadModal: document.getElementById("deckLoadModal"),
+    deckLoadTitle: document.getElementById("deckLoadTitle"),
+    deckLoadTextarea: document.getElementById("deckLoadTextarea"),
+    deckLoadFileBtn: document.getElementById("deckLoadFileBtn"),
+    deckLoadApplyBtn: document.getElementById("deckLoadApplyBtn"),
+    deckLoadCancelBtn: document.getElementById("deckLoadCancelBtn"),
+    deckLoadCloseBtn: document.getElementById("deckLoadCloseBtn"),
+    deckLoadBackdrop: document.getElementById("deckLoadBackdrop"),
     fileInput: document.getElementById("fileInput"),
     deckInput: document.getElementById("deckInput")
   };
@@ -1181,7 +1189,10 @@
   const actionMap = {
     loadDeck(player) {
       pendingDeckPlayerId = player.id;
-      el.deckInput.click();
+      el.deckLoadTitle.textContent = "Cargar mazo — " + player.name;
+      el.deckLoadTextarea.value = "";
+      el.deckLoadModal.hidden = false;
+      el.deckLoadTextarea.focus();
     },
     shuffleLibrary(player) {
       mutate(() => {
@@ -1556,6 +1567,32 @@
     if (parsed.errors.length) setStatus("Mazo cargado con avisos: " + parsed.errors.length + " lineas ignoradas.");
     else setStatus("Mazo cargado: " + file.name);
     el.deckInput.value = "";
+  });
+
+  function closeDeckLoadModal() {
+    el.deckLoadModal.hidden = true;
+    pendingDeckPlayerId = null;
+  }
+
+  el.deckLoadCloseBtn.addEventListener("click", closeDeckLoadModal);
+  el.deckLoadCancelBtn.addEventListener("click", closeDeckLoadModal);
+  el.deckLoadBackdrop.addEventListener("click", closeDeckLoadModal);
+
+  el.deckLoadFileBtn.addEventListener("click", () => {
+    el.deckLoadModal.hidden = true;
+    el.deckInput.click();
+  });
+
+  el.deckLoadApplyBtn.addEventListener("click", () => {
+    const player = pendingDeckPlayerId ? playerById(pendingDeckPlayerId) : null;
+    if (!player) { closeDeckLoadModal(); return; }
+    const text = el.deckLoadTextarea.value;
+    if (!text.trim()) { setStatus("El texto está vacío."); return; }
+    const parsed = parseDecklist(text);
+    mutate(() => applyDeckToPlayer(player, parsed, "texto pegado"));
+    closeDeckLoadModal();
+    if (parsed.errors.length) setStatus("Mazo cargado con avisos: " + parsed.errors.length + " lineas ignoradas.");
+    else setStatus("Mazo cargado: " + (parsed.commander || "sin comandante") + ", " + parsed.deck.length + " cartas.");
   });
 
   document.getElementById("connectFolderBtn").addEventListener("click", async () => {

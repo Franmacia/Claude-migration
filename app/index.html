@@ -163,6 +163,25 @@
     </section>
   </div>
 
+  <div id="deckLoadModal" class="deck-load-modal" hidden>
+    <div class="deck-load-backdrop" id="deckLoadBackdrop"></div>
+    <section class="deck-load-panel">
+      <div class="deck-load-head">
+        <h2 id="deckLoadTitle">Cargar mazo</h2>
+        <button id="deckLoadCloseBtn" type="button" title="Cerrar">Cerrar</button>
+      </div>
+      <p class="deck-load-hint">Pega el texto exportado (Moxfield, Goldfish, Scryfall, MTGO…) o carga un archivo .txt</p>
+      <textarea id="deckLoadTextarea" class="deck-load-textarea" spellcheck="false" placeholder="Commander (1)&#10;1 Nombre del comandante&#10;&#10;Deck (99)&#10;1 Carta A&#10;1 Carta B&#10;…"></textarea>
+      <div class="deck-load-foot">
+        <button id="deckLoadFileBtn" type="button">Desde archivo .txt</button>
+        <div class="deck-load-foot-right">
+          <button id="deckLoadCancelBtn" type="button">Cancelar</button>
+          <button id="deckLoadApplyBtn" class="primary" type="button">Cargar</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
   <input id="fileInput" type="file" accept="application/json,.json" hidden>
   <input id="deckInput" type="file" accept=".txt,text/plain" hidden>
   <script>
