@@ -212,35 +212,11 @@
   }
 
   function proxy(cardData, context) {
-    const visual = document.createElement("article");
-    visual.className = "mtg-card tone-library";
-    const title = document.createElement("div");
-    title.className = "mtg-card-title";
-    const titleName = document.createElement("span");
-    titleName.textContent = cardData.name;
-    title.appendChild(titleName);
-    if (cardData.mana_cost) {
-      const cost = document.createElement("b");
-      cost.textContent = cardData.mana_cost;
-      title.appendChild(cost);
-    }
-    const art = document.createElement("div");
-    art.className = "mtg-card-art";
-    if (cardData.image_local_path) {
-      const image = document.createElement("img");
-      image.src = cardData.image_local_path;
-      image.alt = cardData.name;
-      art.appendChild(image);
-    } else {
-      const glyph = document.createElement("span");
-      glyph.textContent = context.cardInitials(cardData.name);
-      art.appendChild(glyph);
-    }
-    const meta = document.createElement("div");
-    meta.className = "mtg-card-meta";
-    meta.textContent = cardData.type_line || "";
-    visual.append(title, art, meta, context.cardExpansion(cardData, { zone: "Biblioteca", player: context.playerName(context.state.ui.librarySearch.playerId) }));
-    return visual;
+    return context.buildCardVisual(cardData, {
+      tone: "tone-library",
+      metaText: cardData.type_line || "",
+      expansion: context.cardExpansion(cardData, { zone: "Biblioteca", player: context.playerName(context.state.ui.librarySearch.playerId) })
+    });
   }
 
   function complete(libraryIndex, context) {

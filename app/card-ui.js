@@ -45,6 +45,58 @@
     return button;
   }
 
+  // Construye el <article class="mtg-card"> comun a tablero, pila y carrusel de
+  // biblioteca. Las partes variables (tono, dataset, meta, expansion, actions)
+  // llegan por opts. Devuelve el nodo para que el llamante añada listeners (drag).
+  function buildCardVisual(cardData, opts) {
+    opts = opts || {};
+    const visual = document.createElement("article");
+    visual.className = ["mtg-card", opts.tone || "tone-default", opts.extraClass].filter(Boolean).join(" ");
+    if (opts.tabIndex !== undefined) visual.tabIndex = opts.tabIndex;
+    if (opts.title) visual.title = opts.title;
+    if (opts.tapped) visual.classList.add("tapped");
+    if (opts.dataset) {
+      Object.keys(opts.dataset).forEach((key) => {
+        const value = opts.dataset[key];
+        if (value !== undefined && value !== null) visual.dataset[key] = String(value);
+      });
+    }
+
+    const title = document.createElement("div");
+    title.className = "mtg-card-title";
+    const titleName = document.createElement("span");
+    titleName.textContent = cardData.name;
+    title.appendChild(titleName);
+    if (cardData.mana_cost) {
+      const cost = document.createElement("b");
+      cost.textContent = cardData.mana_cost;
+      title.appendChild(cost);
+    }
+
+    const art = document.createElement("div");
+    art.className = "mtg-card-art";
+    const imageSource = cardData.image_local_path || cardData.image_url;
+    if (imageSource) {
+      const image = document.createElement("img");
+      image.src = imageSource;
+      image.alt = cardData.name;
+      art.appendChild(image);
+    } else {
+      const glyph = document.createElement("span");
+      glyph.textContent = cardInitials(cardData.name);
+      art.appendChild(glyph);
+    }
+
+    const meta = document.createElement("div");
+    meta.className = "mtg-card-meta";
+    meta.textContent = opts.metaText || "";
+
+    visual.append(title, art, meta);
+    if (opts.expansion) visual.appendChild(opts.expansion);
+    if (opts.actions) visual.appendChild(opts.actions);
+    return visual;
+  }
+
   function cardExpansion(cardData, context, helpers) {
     const data = helpers.hydrateCardData(cardData);
     const typeInfo = helpers.parseTypeLine(data.type_line);
@@ -109,6 +161,7 @@
     zoneTone,
     cardInitials,
     actionButton,
-    cardExpansion
+    cardExpansion,
+    buildCardVisual
   };
 })();

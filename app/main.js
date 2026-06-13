@@ -899,53 +899,6 @@
   }
 
   function miniCard(player, zone, cardData, index) {
-    const visual = document.createElement("article");
-    visual.className = "mtg-card " + zoneTone(zone);
-    visual.tabIndex = 0;
-    visual.title = "Detalle de " + cardData.name;
-    visual.dataset.cardName = cardData.name;
-    visual.dataset.player = player.id;
-    visual.dataset.zone = zone;
-    visual.dataset.index = String(index);
-    if (cardData.tapped) visual.classList.add("tapped");
-    if (isCardMenuOpen(player.id, zone, index)) visual.classList.add("context-open");
-    visual.draggable = true;
-    visual.addEventListener("dragstart", (e) => {
-      e.dataTransfer.setData("text/plain", JSON.stringify({ playerId: player.id, zone, index }));
-      e.dataTransfer.effectAllowed = "move";
-      setTimeout(() => visual.classList.add("dragging"), 0);
-    });
-    visual.addEventListener("dragend", () => visual.classList.remove("dragging"));
-
-    const title = document.createElement("div");
-    title.className = "mtg-card-title";
-    const titleName = document.createElement("span");
-    titleName.textContent = cardData.name;
-    title.appendChild(titleName);
-    if (cardData.mana_cost) {
-      const cost = document.createElement("b");
-      cost.textContent = cardData.mana_cost;
-      title.appendChild(cost);
-    }
-
-    const art = document.createElement("div");
-    art.className = "mtg-card-art";
-    const imageSource = cardData.image_local_path || cardData.image_url;
-    if (imageSource) {
-      const image = document.createElement("img");
-      image.src = imageSource;
-      image.alt = cardData.name;
-      art.appendChild(image);
-    } else {
-      const glyph = document.createElement("span");
-      glyph.textContent = cardInitials(cardData.name);
-      art.appendChild(glyph);
-    }
-
-    const meta = document.createElement("div");
-    meta.className = "mtg-card-meta";
-    meta.textContent = cardData.counters ? "+" + cardData.counters + " contadores" : "";
-
     const actions = document.createElement("div");
     actions.className = "mini-actions";
 
@@ -977,7 +930,24 @@
         actions.appendChild(menu);
       }
     }
-    visual.append(title, art, meta, cardExpansion(cardData, { zone: zoneLabel(zone), player: player.name }), actions);
+    const visual = buildCardVisual(cardData, {
+      tone: zoneTone(zone),
+      extraClass: isCardMenuOpen(player.id, zone, index) ? "context-open" : "",
+      tabIndex: 0,
+      title: "Detalle de " + cardData.name,
+      tapped: cardData.tapped,
+      dataset: { cardName: cardData.name, player: player.id, zone: zone, index: index },
+      metaText: cardData.counters ? "+" + cardData.counters + " contadores" : "",
+      expansion: cardExpansion(cardData, { zone: zoneLabel(zone), player: player.name }),
+      actions: actions
+    });
+    visual.draggable = true;
+    visual.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData("text/plain", JSON.stringify({ playerId: player.id, zone, index }));
+      e.dataTransfer.effectAllowed = "move";
+      setTimeout(() => visual.classList.add("dragging"), 0);
+    });
+    visual.addEventListener("dragend", () => visual.classList.remove("dragging"));
     return visual;
   }
 
@@ -985,6 +955,7 @@
   const zoneTone = window.MagicCardUi.zoneTone;
   const cardInitials = window.MagicCardUi.cardInitials;
   const actionButton = window.MagicCardUi.actionButton;
+  const buildCardVisual = window.MagicCardUi.buildCardVisual;
 
   function cardExpansion(cardData, context) {
     return window.MagicCardUi.cardExpansion(cardData, context, { hydrateCardData, parseTypeLine });
@@ -1058,43 +1029,20 @@
       const originalIndex = state.game.stack.length - 1 - visibleIndex;
       const row = document.createElement("li");
       row.className = "card-slot";
-      const visual = document.createElement("article");
-      visual.className = "mtg-card tone-stack stack-card";
-      visual.tabIndex = 0;
-      visual.title = "Detalle de " + entry.card;
-      visual.dataset.cardName = entry.card;
-      visual.dataset.stackIndex = String(originalIndex);
       const cardData = hydrateCardData(entry.card);
-      const title = document.createElement("div");
-      title.className = "mtg-card-title";
-      const titleName = document.createElement("span");
-      titleName.textContent = entry.card;
-      title.appendChild(titleName);
-      if (cardData.mana_cost) {
-        const cost = document.createElement("b");
-        cost.textContent = cardData.mana_cost;
-        title.appendChild(cost);
-      }
-      const art = document.createElement("div");
-      art.className = "mtg-card-art";
-      if (cardData.image_local_path) {
-        const image = document.createElement("img");
-        image.src = cardData.image_local_path;
-        image.alt = entry.card;
-        art.appendChild(image);
-      } else {
-        const glyph = document.createElement("span");
-        glyph.textContent = cardInitials(entry.card);
-        art.appendChild(glyph);
-      }
-      const meta = document.createElement("div");
-      meta.className = "mtg-card-meta";
-      meta.textContent = "";
       cardData.stack_target = entry.target || "";
       const actions = document.createElement("div");
       actions.className = "mini-actions";
       actions.appendChild(actionButton("Quitar", "removeStack", null, null, originalIndex, "small danger"));
-      visual.append(title, art, meta, cardExpansion(cardData, { zone: "Pila", player: playerName(entry.controllerId) }), actions);
+      const visual = buildCardVisual(cardData, {
+        tone: "tone-stack",
+        extraClass: "stack-card",
+        tabIndex: 0,
+        title: "Detalle de " + entry.card,
+        dataset: { cardName: entry.card, stackIndex: originalIndex },
+        expansion: cardExpansion(cardData, { zone: "Pila", player: playerName(entry.controllerId) }),
+        actions: actions
+      });
       row.appendChild(visual);
       el.stackList.appendChild(row);
     });
@@ -1153,7 +1101,7 @@
   }
 
   function librarySearchContext() {
-    return { state, el, playerById, hydrateCardData, card, registerSeen, stamp, shuffleCards, cardInitials, cardExpansion, playerName };
+    return { state, el, playerById, hydrateCardData, card, registerSeen, stamp, shuffleCards, cardInitials, cardExpansion, playerName, buildCardVisual };
   }
 
   function mutate(callback) {
