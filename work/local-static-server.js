@@ -20,7 +20,9 @@ const types = {
 
 function send(res, status, body, type) {
   res.writeHead(status, {
-    "Cache-Control": "no-store",
+    "Cache-Control": "no-store, no-cache, must-revalidate",
+    "Pragma": "no-cache",
+    "Expires": "0",
     "Content-Type": type || "text/plain; charset=utf-8"
   });
   res.end(body);

@@ -24,6 +24,11 @@
       power: "4",
       toughness: "3"
     },
+    "Plains": basicLandEntry("Plains", "W"),
+    "Island": basicLandEntry("Island", "U"),
+    "Swamp": basicLandEntry("Swamp", "B"),
+    "Mountain": basicLandEntry("Mountain", "R"),
+    "Forest": basicLandEntry("Forest", "G"),
     "Arid Mesa": fetchlandEntry("Arid Mesa", ["Mountain", "Plains"]),
     "Bloodstained Mire": fetchlandEntry("Bloodstained Mire", ["Mountain", "Swamp"]),
     "Flooded Strand": fetchlandEntry("Flooded Strand", ["Island", "Plains"]),
@@ -161,6 +166,24 @@
       supertypes: [],
       card_types: ["Land"],
       subtypes: []
+    };
+  }
+
+  function basicLandEntry(name, colorId) {
+    return {
+      name,
+      mana_cost: "",
+      type_line: "Basic Land — " + name,
+      oracle_text: "({T}: Add {" + colorId + ".})",
+      rarity: "common",
+      color_identity: [colorId],
+      scryfall_url: scryfallUrl(name),
+      image: { local_path: "", remote_url: "", status: "missing" },
+      needs_data: false,
+      is_legendary: false,
+      supertypes: ["Basic"],
+      card_types: ["Land"],
+      subtypes: [name]
     };
   }
 
