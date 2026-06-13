@@ -257,7 +257,7 @@
       return;
     }
     if (destination === "chaos_warp_reveal") {
-      if (isPermanent(context.hydrateCardData(name))) {
+      if (window.MagicCardRules.isPermanent(context.hydrateCardData(name).card_types)) {
         player.battlefield.push(context.card(name));
       } else {
         player.library.push(name);
@@ -296,27 +296,10 @@
     if (filter.kind === "land_subtype") return types.includes("Land") && filter.subtypes.some((type) => subtypes.includes(type));
     if (filter.kind === "subtype") return filter.subtypes.some((type) => subtypes.includes(type));
     if (filter.kind === "type") return filter.types.some((type) => types.includes(type));
-    if (filter.kind === "mana_value") return manaValue(data.mana_cost) === filter.value;
-    if (filter.kind === "mana_value_lte") return manaValue(data.mana_cost) <= filter.value;
+    if (filter.kind === "mana_value") return window.MagicCardRules.manaValue(data.mana_cost) === filter.value;
+    if (filter.kind === "mana_value_lte") return window.MagicCardRules.manaValue(data.mana_cost) <= filter.value;
     if (filter.kind === "top_reveal") return entry && Number(entry.index) === 0;
     return false;
-  }
-
-  function isPermanent(data) {
-    const types = Array.isArray(data.card_types) ? data.card_types : [];
-    return ["Artifact", "Battle", "Creature", "Enchantment", "Land", "Planeswalker"].some((type) => types.includes(type));
-  }
-
-  function manaValue(cost) {
-    const text = String(cost || "");
-    let total = 0;
-    const matches = text.match(/\{[^}]+\}/g) || [];
-    matches.forEach((symbol) => {
-      const clean = symbol.replace(/[{}]/g, "");
-      const numeric = Number(clean);
-      total += Number.isFinite(numeric) ? numeric : 1;
-    });
-    return total;
   }
 
   function capitalize(value) {

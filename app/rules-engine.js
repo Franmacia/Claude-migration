@@ -1,7 +1,6 @@
 (function () {
   "use strict";
 
-  const permanentTypes = ["Artifact", "Battle", "Creature", "Enchantment", "Planeswalker"];
   const mainPhases = ["Main 1", "Main 2"];
   const graveyardCastKeywords = [
     ["flashback", "Retrospectiva"],
@@ -181,13 +180,13 @@
     const types = Array.isArray(data.card_types) ? data.card_types : [];
     const oracle = String(data.oracle_text || "").toLowerCase();
     const hasFlash = types.includes("Instant") || /\bflash\b|\bdestello\b/.test(oracle);
-    const knownSpell = types.includes("Sorcery") || types.includes("Instant") || isPermanent(types);
+    const knownSpell = types.includes("Sorcery") || types.includes("Instant") || window.MagicCardRules.isPermanent(types);
     return {
       data,
       types,
       oracle,
       isLand: types.includes("Land"),
-      isPermanent: isPermanent(types),
+      isPermanent: window.MagicCardRules.isPermanent(types),
       isInstantSpeed: hasFlash,
       knownSpell,
       hasMadness: /\bmadness\b|\bdemencia\b|\bmayhem\b/.test(oracle)
@@ -225,10 +224,6 @@
     return oracle.includes(":") && !oracle.toLowerCase().includes("http");
   }
 
-  function isPermanent(types) {
-    return types.some((type) => permanentTypes.includes(type));
-  }
-
   function action(id, label, description, primary, enabled) {
     return { id, label, description, primary: Boolean(primary), enabled: enabled !== false };
   }
@@ -258,7 +253,7 @@
 
   function resolveDestination(cardData) {
     const types = Array.isArray(cardData.card_types) ? cardData.card_types : [];
-    return isPermanent(types) ? "battlefield" : "graveyard";
+    return window.MagicCardRules.isPermanent(types) ? "battlefield" : "graveyard";
   }
 
   window.MagicRulesEngine = {
