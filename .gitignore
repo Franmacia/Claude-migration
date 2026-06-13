@@ -1,0 +1,5 @@
+# Overrides personales de Claude Code (no compartir)
+.claude/settings.local.json
+
+# Salidas generadas
+outputs/
