@@ -1,43 +1,81 @@
 (function () {
   "use strict";
 
+  // Acepta exports de Moxfield, MTG Goldfish, Scryfall, MTGO y formato propio.
+  //
+  // Cabeceras reconocidas (todas case-insensitive):
+  //   Commander section : "Commander:" | "Commander (N)" | "// Commander"
+  //   Deck section      : "Deck:" | "Deck (N)" | "Mainboard:" | "Mainboard (N)"
+  //                       | "// Deck" | "// Main" | "// Mainboard"
+  //                       | categorias Goldfish: "Creatures (N)", "Lands (N)", etc.
+  //   Ignorar           : "Sideboard" | "SB: ..." | "// Sideboard"
+  //                       | "Changes applied" | "#..." | lineas vacias
+  //
+  // Lineas de carta: "N Name" o "Nx Name" (x opcional, MTGO/Scryfall)
+  //   Tag inline de comandante: "1 Name *CMDR*"
+  //   Sufijo de edicion ignorado: "1 Name (SET) 123" → "Name"
   function parseDecklist(text) {
-    const result = {
-      commander: "",
-      deck: [],
-      errors: []
-    };
-    let section = "";
+    const result = { commander: "", deck: [], errors: [] };
+    // Sin seccion inicial: las lineas de carta antes de cualquier cabecera van al mazo.
+    let section = "deck";
+
     String(text || "").split(/\r?\n/).forEach((rawLine, lineIndex) => {
       const line = rawLine.trim();
       if (!line || line.startsWith("#")) return;
-      if (/^commander:?$/i.test(line)) {
+
+      // Cabeceras de seccion comandante
+      if (/^\/\/\s*commander\b/i.test(line) ||
+          /^commander\s*(\(\d+\))?:?\s*$/i.test(line)) {
         section = "commander";
         return;
       }
-      if (/^deck:?$/i.test(line)) {
+
+      // Cabeceras de seccion mazo principal
+      if (/^\/\/\s*(deck|main(board)?)\b/i.test(line) ||
+          /^(deck|mainboard)\s*(\(\d+\))?:?\s*$/i.test(line)) {
         section = "deck";
         return;
       }
-      if (/^changes applied:?$/i.test(line)) {
-        section = "notes";
+
+      // Sideboard / notas / cambios → ignorar
+      if (/^\/\/\s*(sideboard|sb|notes?|changes?)\b/i.test(line) ||
+          /^(sideboard|changes?\s+applied)\s*(\(\d+\))?:?\s*$/i.test(line) ||
+          /^SB:\s*/i.test(line)) {
+        section = "ignore";
         return;
       }
-      if (section === "notes") return;
-      const match = line.match(/^(\d+)\s+(.+)$/);
+      if (section === "ignore") return;
+
+      // Cabeceras de categoria Goldfish: "Creatures (27)", "Lands (37)", etc.
+      // No cambian la seccion activa; simplemente se saltan.
+      if (/^[A-Za-z][A-Za-z ,'-]+\s*\(\d+\)\s*$/.test(line) && !/^\d/.test(line)) return;
+
+      // Linea de carta: "N(x) Name ..."
+      const match = line.match(/^(\d+)x?\s+(.+)$/i);
       if (!match) {
         result.errors.push("Linea " + (lineIndex + 1) + " ignorada: " + line);
         return;
       }
+
       const quantity = Number(match[1]);
-      const name = match[2].trim();
+      let name = match[2].trim();
+
+      // Tag inline de comandante: "1 Name *CMDR*"
+      const isCmdr = /\*CMDR\*$/i.test(name);
+      if (isCmdr) name = name.replace(/\s*\*CMDR\*$/i, "").trim();
+
+      // Eliminar sufijo de edicion/coleccion: "Name (SET) 123 [flags]"
+      name = name.replace(/\s+\([A-Z0-9]{2,6}\)\s+\d+.*$/i, "").trim();
+
       if (!quantity || !name) return;
-      if (section === "commander") {
+
+      if (isCmdr || section === "commander") {
         result.commander = name;
-      } else if (section === "deck") {
-        for (let index = 0; index < quantity; index += 1) result.deck.push(name);
+      } else {
+        for (let i = 0; i < quantity; i += 1) result.deck.push(name);
       }
     });
+
     return result;
   }
 
