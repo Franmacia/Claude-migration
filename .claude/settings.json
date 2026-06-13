@@ -4,23 +4,10 @@
       "Edit",
       "Write",
       "Read",
-      "Bash(git status:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)",
-      "Bash(git show:*)",
-      "Bash(git branch:*)",
-      "Bash(git add:*)",
-      "Bash(git commit:*)",
-      "Bash(git remote:*)",
-      "Bash(git ls-files:*)",
-      "Bash(git ls-remote:*)",
-      "Bash(node --check:*)",
-      "Bash(node -e:*)",
-      "Bash(ls:*)",
-      "Bash(cat:*)"
+      "Bash"
     ],
     "ask": [
-      "Bash(git push:*)"
+      "Bash(git push*)"
     ]
   }
 }
