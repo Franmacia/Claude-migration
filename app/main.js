@@ -59,6 +59,7 @@
     librarySearchShuffleBtn: document.getElementById("librarySearchShuffleBtn"),
     deckLoadModal: document.getElementById("deckLoadModal"),
     deckLoadTitle: document.getElementById("deckLoadTitle"),
+    deckLoadCommanderInput: document.getElementById("deckLoadCommanderInput"),
     deckLoadTextarea: document.getElementById("deckLoadTextarea"),
     deckLoadFileBtn: document.getElementById("deckLoadFileBtn"),
     deckLoadApplyBtn: document.getElementById("deckLoadApplyBtn"),
@@ -1191,6 +1192,8 @@
       pendingDeckPlayerId = player.id;
       el.deckLoadTitle.textContent = "Cargar mazo — " + player.name;
       el.deckLoadTextarea.value = "";
+      const existingCmdr = player.commander && player.commander !== "pendiente" ? player.commander : "";
+      el.deckLoadCommanderInput.value = existingCmdr;
       el.deckLoadModal.hidden = false;
       el.deckLoadTextarea.focus();
     },
@@ -1589,6 +1592,8 @@
     const text = el.deckLoadTextarea.value;
     if (!text.trim()) { setStatus("El texto está vacío."); return; }
     const parsed = parseDecklist(text);
+    const manualCmdr = el.deckLoadCommanderInput.value.trim();
+    if (!parsed.commander && manualCmdr) parsed.commander = manualCmdr;
     mutate(() => applyDeckToPlayer(player, parsed, "texto pegado"));
     closeDeckLoadModal();
     if (parsed.errors.length) setStatus("Mazo cargado con avisos: " + parsed.errors.length + " lineas ignoradas.");

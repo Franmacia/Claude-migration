@@ -1175,6 +1175,26 @@ body {
   margin: 0;
 }
 
+.deck-load-commander-row {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.deck-load-commander-label {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.deck-load-commander-input {
+  border: 1px solid #cdd3d8;
+  border-radius: 5px;
+  flex: 1;
+  font-size: 13px;
+  padding: 5px 8px;
+}
+
 .deck-load-textarea {
   border: 1px solid #cdd3d8;
   border-radius: 5px;

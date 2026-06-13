@@ -171,7 +171,11 @@
         <button id="deckLoadCloseBtn" type="button" title="Cerrar">Cerrar</button>
       </div>
       <p class="deck-load-hint">Pega el texto exportado (Moxfield, Goldfish, Scryfall, MTGO…) o carga un archivo .txt</p>
-      <textarea id="deckLoadTextarea" class="deck-load-textarea" spellcheck="false" placeholder="Commander (1)&#10;1 Nombre del comandante&#10;&#10;Deck (99)&#10;1 Carta A&#10;1 Carta B&#10;…"></textarea>
+      <div class="deck-load-commander-row">
+        <label for="deckLoadCommanderInput" class="deck-load-commander-label">Comandante</label>
+        <input id="deckLoadCommanderInput" class="deck-load-commander-input" type="text" spellcheck="false" autocomplete="off" placeholder="Nombre exacto — solo si el texto no lo incluye">
+      </div>
+      <textarea id="deckLoadTextarea" class="deck-load-textarea" spellcheck="false" placeholder="1 Carta A&#10;1 Carta B&#10;…&#10;&#10;SIDEBOARD:&#10;1 Carta sideboard"></textarea>
       <div class="deck-load-foot">
         <button id="deckLoadFileBtn" type="button">Desde archivo .txt</button>
         <div class="deck-load-foot-right">
