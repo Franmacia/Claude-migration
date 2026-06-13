@@ -39,6 +39,11 @@ Si se trabaja en esa app, leer en este orden:
 - `database/cards.json`: catalogo.
 - `work/tabletop-state.json`: estado sincronizable.
 
+## Cambios recientes
+
+- **Fase B2** (commit 1df58d3): card-rules.js como modulo compartido; corrige bug Land→cementerio.
+- **Parser decklists** (commit c46c369): acepta exports directos de Moxfield, Goldfish, Scryfall y MTGO sin conversion manual.
+
 ## Estado y prioridades
 
 La app ya tenia: prepartida, carga de mazos, mulligan, mesa Commander, zonas, mano visible/oculta, pila, log, modo edicion, hover de cartas, acciones por fase/prioridad, busqueda en biblioteca y analisis local.
