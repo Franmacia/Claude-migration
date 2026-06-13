@@ -401,6 +401,7 @@
   }
 
   function advancePhase() {
+    state.game.priorityPassCount = 0;
     const next = window.MagicRulesEngine.nextPhase(state.game.phase, phases);
     if (next.wrapsTurn) {
       advanceTurn(next.name);
@@ -412,10 +413,23 @@
   }
 
   function passPriority() {
+    if (!state.game.priorityPassCount) state.game.priorityPassCount = 0;
+    state.game.priorityPassCount += 1;
+    if (state.game.priorityPassCount >= state.players.length) {
+      state.game.priorityPassCount = 0;
+      if (state.game.stack.length) {
+        state.log.unshift({ time: stamp(), text: "Todos pasan prioridad — resuelve la pila." });
+        resolveTopStackAuto();
+      } else {
+        state.log.unshift({ time: stamp(), text: "Todos pasan prioridad — avanza la fase." });
+        advancePhase();
+      }
+      return;
+    }
     const currentIndex = state.players.findIndex((player) => player.id === state.game.priorityPlayerId);
     const next = state.players[(currentIndex + 1) % state.players.length];
     state.game.priorityPlayerId = next.id;
-    state.log.unshift({ time: stamp(), text: "Prioridad pasa a " + next.name + "." });
+    state.log.unshift({ time: stamp(), text: "Prioridad pasa a " + next.name + " (" + state.game.priorityPassCount + "/" + state.players.length + ")." });
   }
 
   function resolveTopStackAuto() {
@@ -434,6 +448,7 @@
       registerSeen(resolved.card, controller.name, finalDestination, "");
     }
     maybeOpenLibrarySearch(searchPlayerForEffect(controller, data, resolved.target), data);
+    state.game.priorityPassCount = 0;
     state.game.priorityPlayerId = state.game.activePlayerId;
     state.log.unshift({ time: stamp(), text: "Resuelve " + resolved.card + " -> " + finalDestination + "." });
   }
@@ -481,6 +496,7 @@
     const target = promptText("Objetivo o nota para " + name, "");
     state.game.stack.push({ id: cryptoId(), controllerId: user.id, card: name, target: target || "", fromZone: zone, castMode: mode || "normal" });
     state.game.priorityPlayerId = user.id;
+    state.game.priorityPassCount = 0;
     registerSeen(name, user.name, "stack", "Lanzada desde " + zone + " por el motor.");
     state.log.unshift({ time: stamp(), text: user.name + " lanza " + name + " desde " + zone + "." });
   }
@@ -841,6 +857,16 @@
         list.appendChild(zoneRow(player, zone, item, index));
       });
     }
+    list.addEventListener("dragover", (e) => { e.preventDefault(); e.dataTransfer.dropEffect = "move"; list.classList.add("drag-over"); });
+    list.addEventListener("dragleave", (e) => { if (!list.contains(e.relatedTarget)) list.classList.remove("drag-over"); });
+    list.addEventListener("drop", (e) => {
+      e.preventDefault();
+      list.classList.remove("drag-over");
+      try {
+        const data = JSON.parse(e.dataTransfer.getData("text/plain"));
+        dropCard(data.playerId, data.zone, data.index, player.id, zone);
+      } catch (_) {}
+    });
     block.appendChild(list);
     return block;
   }
@@ -864,6 +890,13 @@
     visual.dataset.index = String(index);
     if (cardData.tapped) visual.classList.add("tapped");
     if (isCardMenuOpen(player.id, zone, index)) visual.classList.add("context-open");
+    visual.draggable = true;
+    visual.addEventListener("dragstart", (e) => {
+      e.dataTransfer.setData("text/plain", JSON.stringify({ playerId: player.id, zone, index }));
+      e.dataTransfer.effectAllowed = "move";
+      setTimeout(() => visual.classList.add("dragging"), 0);
+    });
+    visual.addEventListener("dragend", () => visual.classList.remove("dragging"));
 
     const title = document.createElement("div");
     title.className = "mtg-card-title";
@@ -1362,6 +1395,37 @@
       registerSeen(moving.name, player.name, toZone, "");
       state.log.unshift({ time: stamp(), text: moving.name + " pasa de " + fromZone + " a " + toZone + " de " + player.name + "." });
     });
+  }
+
+  function dropCard(fromPlayerId, fromZone, fromIndex, _toPlayerId, toZone) {
+    if (fromZone === toZone) return;
+    const fromPlayer = playerById(fromPlayerId);
+    if (!fromPlayer) return;
+    if (fromZone === "hand") {
+      if (toZone === "battlefield") return actionMap.handToBattlefield(fromPlayer, "hand", fromIndex);
+      if (toZone === "graveyard")  return actionMap.handToGraveyard(fromPlayer, "hand", fromIndex);
+      if (toZone === "exile") return mutate(() => {
+        const name = fromPlayer.hand.splice(fromIndex, 1)[0];
+        fromPlayer.handCount = fromPlayer.hand.length;
+        fromPlayer.exile.push(card(name));
+        registerSeen(name, fromPlayer.name, "exile", "");
+        state.log.unshift({ time: stamp(), text: fromPlayer.name + " exilia " + name + " desde la mano." });
+      });
+      return;
+    }
+    if (toZone === "hand") {
+      mutate(() => {
+        const moving = fromPlayer[fromZone].splice(fromIndex, 1)[0];
+        if (!moving) return;
+        const name = moving.name || String(moving);
+        fromPlayer.hand.push(name);
+        fromPlayer.handCount = fromPlayer.hand.length;
+        registerSeen(name, fromPlayer.name, "hand", "");
+        state.log.unshift({ time: stamp(), text: name + " vuelve a la mano de " + fromPlayer.name + "." });
+      });
+      return;
+    }
+    moveCard(fromPlayer, fromZone, toZone, fromIndex);
   }
 
   document.getElementById("nextTurnBtn").addEventListener("click", () => {
