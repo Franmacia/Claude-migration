@@ -6,7 +6,7 @@
     if (!/search .*library|search your library|searches? .* library|reveals? the top card of .*library/i.test(sourceData.oracle_text)) return;
     const search = inferLibrarySearch(sourceData);
     if (search.shuffleBeforeReveal && context.shuffleCards) {
-      player.library = context.shuffleCards(player.library, context.state.game.seed + "::library-search-pre::" + player.id + "::" + context.state.log.length);
+      player.library = context.shuffleCards(player.library);
       player.libraryCount = player.library.length;
       if (context.stamp) context.state.log.unshift({ time: context.stamp(), text: player.name + " baraja antes de revelar con " + sourceData.name + "." });
     }
@@ -303,7 +303,7 @@
   }
 
   function shufflePlayerLibrary(player, reason, context) {
-    player.library = context.shuffleCards(player.library, context.state.game.seed + "::library-search::" + player.id + "::" + context.state.log.length);
+    player.library = context.shuffleCards(player.library);
     player.libraryCount = player.library.length;
     context.state.log.unshift({ time: context.stamp(), text: player.name + " " + reason });
   }

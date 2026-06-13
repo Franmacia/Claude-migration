@@ -183,8 +183,13 @@
   function registerSeen(name, source, zone, notes) {
     const clean = String(name || "").trim();
     if (!clean) return;
-    const exists = state.cardsSeen.some((entry) => entry.name.toLowerCase() === clean.toLowerCase());
-    if (exists) return;
+    const existing = state.cardsSeen.find((entry) => entry.name.toLowerCase() === clean.toLowerCase());
+    if (existing) {
+      if (source && Array.isArray(existing.seen_from) && !existing.seen_from.includes(source)) {
+        existing.seen_from.push(source);
+      }
+      return;
+    }
     state.cardsSeen.unshift({
       name: clean,
       scryfall_url: scryfallUrl(clean),
@@ -210,7 +215,7 @@
     ensureCatalogCards(parsed.deck.concat(parsed.commander ? [parsed.commander] : []));
     player.commander = parsed.commander || player.commander || "pendiente";
     player.commandZone = parsed.commander ? [card(parsed.commander)] : player.commandZone;
-    player.library = shuffleCards(parsed.deck, state.game.seed + "::" + player.id + "::" + filename);
+    player.library = shuffleCards(parsed.deck);
     player.libraryCount = player.library.length;
     player.hand = [];
     player.handCount = 0;
@@ -229,7 +234,6 @@
   }
 
   const shuffleCards = window.MagicDeckEngine.shuffleCards;
-  const seededRandom = window.MagicDeckEngine.seededRandom;
 
   function drawCards(player, count) {
     const drawn = [];
@@ -372,7 +376,7 @@
     const used = new Set();
     state.players.filter((player) => player.id !== "user").forEach((player) => {
       const available = pool.filter((name) => !used.has(name));
-      const index = Math.floor(seededRandom(state.game.seed + "::name::" + player.id + "::" + state.log.length)() * available.length);
+      const index = Math.floor(Math.random() * available.length);
       const name = available[index] || player.name;
       used.add(name);
       player.name = name;
@@ -442,6 +446,14 @@
     state.log.unshift({ time: stamp(), text: "Prioridad pasa a " + next.name + " (" + state.game.priorityPassCount + "/" + state.players.length + ")." });
   }
 
+  // Punto único para poner algo en la pila: quien lo lanza retiene prioridad
+  // y la ronda de pases se reinicia (todos vuelven a tener oportunidad de responder).
+  function pushToStack(entry) {
+    state.game.stack.push(entry);
+    if (entry.controllerId) state.game.priorityPlayerId = entry.controllerId;
+    state.game.priorityPassCount = 0;
+  }
+
   function resolveTopStackAuto() {
     if (!state.game.stack.length) return;
     const resolved = state.game.stack.pop();
@@ -504,9 +516,7 @@
     const removed = removeEngineZoneCard(user, zone, index);
     const name = removed.name || removed;
     const target = promptText("Objetivo o nota para " + name, "");
-    state.game.stack.push({ id: cryptoId(), controllerId: user.id, card: name, target: target || "", fromZone: zone, castMode: mode || "normal" });
-    state.game.priorityPlayerId = user.id;
-    state.game.priorityPassCount = 0;
+    pushToStack({ id: cryptoId(), controllerId: user.id, card: name, target: target || "", fromZone: zone, castMode: mode || "normal" });
     registerSeen(name, user.name, "stack", "Lanzada desde " + zone + " por el motor.");
     state.log.unshift({ time: stamp(), text: user.name + " lanza " + name + " desde " + zone + "." });
   }
@@ -517,7 +527,7 @@
     const source = user[zone][index];
     const name = source.name || source;
     const target = promptText("Objetivo o nota para habilidad de " + name, "");
-    state.game.stack.push({
+    pushToStack({
       id: cryptoId(),
       controllerId: user.id,
       card: "Habilidad de " + name,
@@ -526,7 +536,6 @@
       sourceZone: zone,
       abilityMode: mode || "ability"
     });
-    state.game.priorityPlayerId = user.id;
     registerSeen(name, user.name, "stack", "Habilidad activada desde " + zone + ".");
     state.log.unshift({ time: stamp(), text: user.name + " activa habilidad de " + name + "." });
   }
@@ -1228,7 +1237,7 @@
     },
     shuffleLibrary(player) {
       mutate(() => {
-        player.library = shuffleCards(player.library, state.game.seed + "::reshuffle::" + player.id + "::" + state.log.length);
+        player.library = shuffleCards(player.library);
         player.libraryCount = player.library.length;
         state.log.unshift({ time: stamp(), text: player.name + " baraja su biblioteca." });
       });
@@ -1245,7 +1254,7 @@
         player.hand = [];
         player.handCount = 0;
         player.mulligans += 1;
-        player.library = shuffleCards(player.library, state.game.seed + "::mulligan::" + player.id + "::" + player.mulligans);
+        player.library = shuffleCards(player.library);
         player.libraryCount = player.library.length;
         drawCards(player, 7);
         state.log.unshift({
@@ -1313,7 +1322,7 @@
           permanent.tapped = true;
           player.life -= 1;
           player.graveyard.push(permanent);
-          state.game.stack.push({
+          pushToStack({
             id: cryptoId(),
             controllerId: player.id,
             card: "Habilidad de " + data.name,
@@ -1322,7 +1331,6 @@
             sourceZone: zone,
             abilityMode: "fetchland"
           });
-          state.game.priorityPlayerId = player.id;
           registerSeen(data.name, player.name, "stack", "Fetchland activada: paga 1 vida y se sacrifica.");
           state.log.unshift({ time: stamp(), text: player.name + " activa " + data.name + ": paga 1 vida y la sacrifica." });
         });
@@ -1330,7 +1338,7 @@
       }
       const target = promptText("Objetivo o nota para habilidad de " + data.name, "");
       mutate(() => {
-        state.game.stack.push({
+        pushToStack({
           id: cryptoId(),
           controllerId: player.id,
           card: "Habilidad de " + data.name,
@@ -1339,7 +1347,6 @@
           sourceZone: zone,
           abilityMode: "ability"
         });
-        state.game.priorityPlayerId = player.id;
         registerSeen(data.name, player.name, "stack", "Habilidad activada desde " + zone + ".");
         state.log.unshift({ time: stamp(), text: player.name + " activa habilidad de " + data.name + "." });
       });
@@ -1355,7 +1362,7 @@
       mutate(() => {
         player.hand.splice(index, 1);
         player.handCount = player.hand.length;
-        state.game.stack.push({ id: cryptoId(), controllerId: player.id, card: name, target: target || "" });
+        pushToStack({ id: cryptoId(), controllerId: player.id, card: name, target: target || "" });
         registerSeen(name, player.name, "stack", "");
         state.log.unshift({ time: stamp(), text: player.name + " lanza " + name + "." });
       });
@@ -1515,7 +1522,7 @@
     if (!name) return;
     const target = promptText("Objetivo o nota", "");
     mutate(() => {
-      state.game.stack.push({ id: cryptoId(), controllerId: player.id, card: name, target: target || "" });
+      pushToStack({ id: cryptoId(), controllerId: player.id, card: name, target: target || "" });
       registerSeen(name, player.name, "stack", "");
       state.log.unshift({ time: stamp(), text: name + " se añade a la pila." });
     });

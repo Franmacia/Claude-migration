@@ -53,7 +53,10 @@
     }));
   }
 
-  function shuffleCards(cards, seed) {
+  // Barajado Fisher-Yates con ALEATORIEDAD REAL (crypto), NO determinista.
+  // Intencional: queremos RNG total como en una partida real, no reproducible.
+  // El 2º argumento (seed) se ignora a propósito; no reintroducir determinismo aqui.
+  function shuffleCards(cards) {
     const list = cards.slice();
     for (let index = list.length - 1; index > 0; index -= 1) {
       const swapIndex = Math.floor(randomFloat() * (index + 1));
@@ -62,21 +65,6 @@
       list[swapIndex] = current;
     }
     return list;
-  }
-
-  function seededRandom(seedText) {
-    let hash = 2166136261;
-    String(seedText || "seed").split("").forEach((char) => {
-      hash ^= char.charCodeAt(0);
-      hash = Math.imul(hash, 16777619);
-    });
-    return function () {
-      hash += 0x6D2B79F5;
-      let value = hash;
-      value = Math.imul(value ^ value >>> 15, value | 1);
-      value ^= value + Math.imul(value ^ value >>> 7, value | 61);
-      return ((value ^ value >>> 14) >>> 0) / 4294967296;
-    };
   }
 
   function randomFloat() {
@@ -88,23 +76,9 @@
     return Math.random();
   }
 
-  function drawCards(player, count) {
-    const drawn = [];
-    for (let index = 0; index < count; index += 1) {
-      if (!player.library.length) break;
-      drawn.push(player.library.shift());
-    }
-    player.libraryCount = player.library.length;
-    player.hand.push(...drawn);
-    player.handCount = player.hand.length;
-    return drawn;
-  }
-
   window.MagicDeckEngine = {
     parseDecklist,
     summarizeDeckCards,
-    shuffleCards,
-    seededRandom,
-    drawCards
+    shuffleCards
   };
 })();

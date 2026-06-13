@@ -82,6 +82,7 @@
         card: command.card || command.name || "Objeto sin nombre",
         target: command.target || ""
       });
+      state.game.priorityPassCount = 0;
       context.registerSeen(command.card || command.name, controller.name, "stack", command.notes || "");
       return;
     }
