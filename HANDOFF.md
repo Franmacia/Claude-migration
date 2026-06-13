@@ -54,10 +54,19 @@ Pendiente tecnico, por prioridad:
    - Vampiric Tutor: shuffleFirst=true (baraja antes de colocar en tope)
    - Drag & drop entre zonas (commit 08c1e13) + tapped con rotate(90deg)
    - passPriority auto-resuelve pila/avanza fase cuando todos pasan
-2. Hacer que `rules-engine` use `cardEngineIndex`. BLOQUEADO: el indice esta vacio
+
+2. ~~Fase B2: modulo card-rules.js~~ HECHO (commit 1df58d3):
+   - card-rules.js cargado primero en el loader de index.html.
+   - rules-engine.js: permanentTypes local (BUG sin Land) + isPermanent eliminados;
+     3 call sites usan window.MagicCardRules.isPermanent.
+   - library-search.js: funciones isPermanent y manaValue locales eliminadas;
+     call sites usan window.MagicCardRules.*
+   - Bug corregido: tierras que resolvian desde la pila van ahora al campo de batalla.
+
+3. Hacer que `rules-engine` use `cardEngineIndex`. BLOQUEADO: el indice esta vacio
    hasta que el usuario exporte/guarde (database/card-engine-index.json = {}).
-3. Mejorar acciones de rivales sin revelar info oculta.
-4. Validar mana/costes.
+4. Mejorar acciones de rivales sin revelar info oculta.
+5. Validar mana/costes.
 
 ## UX acordada
 
