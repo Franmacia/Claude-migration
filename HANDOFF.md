@@ -45,11 +45,19 @@ La app ya tenia: prepartida, carga de mazos, mulligan, mesa Commander, zonas, ma
 
 Pendiente tecnico, por prioridad:
 
-1. Probar/afinar busqueda en biblioteca: fetch/tutor, `Path to Exile`, `Chaos Warp`, fetchlands, transmute, landcycling.
-2. Hacer que `rules-engine` use `cardEngineIndex`.
-3. Mejorar prioridad: contar pases y resolver pila cuando todos pasen.
-4. Mejorar acciones de rivales sin revelar info oculta.
-5. Validar mana/costes.
+1. ~~Probar/afinar busqueda en biblioteca~~ HECHO (commit 1a51455):
+   - 10 fetchlands modernos + Fabled Passage, Evolving Wilds, Terramorphic Expanse
+     en catalogo built-in de card-database.js
+   - Path to Exile, Chaos Warp, Demonic Tutor, Vampiric Tutor en built-in
+   - Chaos Warp regex corregido en inferSpecialLibrarySearch
+   - searchPlayerForEffect pregunta interactivamente si no identifica al jugador
+   - Vampiric Tutor: shuffleFirst=true (baraja antes de colocar en tope)
+   - Drag & drop entre zonas (commit 08c1e13) + tapped con rotate(90deg)
+   - passPriority auto-resuelve pila/avanza fase cuando todos pasan
+2. Hacer que `rules-engine` use `cardEngineIndex`. BLOQUEADO: el indice esta vacio
+   hasta que el usuario exporte/guarde (database/card-engine-index.json = {}).
+3. Mejorar acciones de rivales sin revelar info oculta.
+4. Validar mana/costes.
 
 ## UX acordada
 
