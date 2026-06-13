@@ -1,0 +1,1274 @@
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef2f4;
+  --text: #172026;
+  --muted: #667680;
+  --line: #d8e0e5;
+  --teal: #27756f;
+  --teal-dark: #17534f;
+  --red: #a33f36;
+  --gold: #b98022;
+  --violet: #6b5b95;
+  --shadow: 0 12px 28px rgba(23, 32, 38, 0.10);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-size: 14px;
+}
+
+button,
+select,
+input {
+  font: inherit;
+}
+
+button {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  min-height: 34px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--teal);
+  color: var(--teal-dark);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+button.primary,
+.toolbar button:first-child {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #ffffff;
+}
+
+button.danger {
+  border-color: #e5bab5;
+  color: var(--red);
+}
+
+button.small {
+  min-height: 28px;
+  padding: 3px 7px;
+  font-size: 12px;
+}
+
+button.wide {
+  width: 100%;
+}
+
+select,
+input {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  min-height: 34px;
+  padding: 5px 8px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 20px;
+  line-height: 1.1;
+}
+
+h2 {
+  font-size: 15px;
+}
+
+h3 {
+  font-size: 14px;
+}
+
+#statusLine {
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+body.edit-mode #editModeBtn {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #172026;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 14px;
+  padding: 14px;
+}
+
+body.pregame .layout {
+  display: none;
+}
+
+body:not(.pregame) .start-screen {
+  display: none;
+}
+
+.start-screen {
+  min-height: calc(100vh - 70px);
+  padding: 24px;
+  background:
+    linear-gradient(135deg, rgba(35, 79, 67, 0.92), rgba(23, 32, 38, 0.88)),
+    #234f43;
+}
+
+.start-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.start-title {
+  color: #ffffff;
+  margin-bottom: 18px;
+}
+
+.start-title span {
+  color: #d8bd7a;
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+
+.start-title h2 {
+  font-size: 32px;
+  line-height: 1.05;
+}
+
+.start-title p {
+  color: rgba(255, 255, 255, 0.76);
+  margin-top: 8px;
+}
+
+.start-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.start-card {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(9, 30, 25, 0.24);
+  padding: 14px;
+}
+
+.start-card h3 {
+  font-size: 16px;
+  margin-bottom: 12px;
+}
+
+.start-card label {
+  color: var(--muted);
+  display: grid;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+}
+
+.start-card label select,
+.start-card label input {
+  color: var(--text);
+  text-transform: none;
+}
+
+.start-card-wide {
+  grid-column: 1 / -1;
+}
+
+.start-card-head {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.start-card-head h3 {
+  margin-bottom: 0;
+}
+
+.name-rows,
+.start-deck-rows {
+  display: grid;
+  gap: 8px;
+}
+
+.name-row {
+  align-items: center;
+  display: grid !important;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 8px !important;
+  margin-bottom: 0 !important;
+}
+
+.name-row span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.start-deck-row {
+  align-items: center;
+  background: #fbfcfd;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px;
+}
+
+.start-deck-info {
+  min-width: 0;
+}
+
+.start-deck-info strong,
+.start-deck-info span {
+  display: block;
+}
+
+.start-deck-info span {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.start-deck-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.start-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.start-actions .primary {
+  font-size: 16px;
+  min-height: 44px;
+  padding: 8px 16px;
+}
+
+.board,
+.sidebar {
+  min-width: 0;
+}
+
+.match-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(130px, 1fr)) repeat(2, auto);
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+  box-shadow: var(--shadow);
+}
+
+.label {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+
+.player-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(320px, 1fr));
+  gap: 14px;
+}
+
+.player-card,
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+.player-card {
+  min-height: 430px;
+  display: flex;
+  flex-direction: column;
+}
+
+.player-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.player-title {
+  min-width: 0;
+}
+
+.player-title strong {
+  display: block;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.commander {
+  color: var(--muted);
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.life-box {
+  display: grid;
+  grid-template-columns: 30px 46px 30px;
+  gap: 4px;
+  align-items: center;
+}
+
+.life {
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.player-stats {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.player-controls {
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+}
+
+body:not(.edit-mode) .player-controls,
+body:not(.edit-mode) .zone-head button,
+body:not(.edit-mode) .card-edit-actions,
+body:not(.edit-mode) .life-box button,
+body:not(.edit-mode) .manual-control {
+  display: none;
+}
+
+body:not(.edit-mode) .stat[data-action] {
+  pointer-events: none;
+}
+
+body:not(.edit-mode) .match-strip select {
+  pointer-events: none;
+}
+
+.deck-info {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  margin-left: auto;
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat {
+  background: var(--surface-2);
+  border-radius: 6px;
+  padding: 8px;
+  min-width: 0;
+}
+
+.stat b {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.stat span {
+  display: block;
+  margin-top: 4px;
+  min-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.zone-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 12px;
+}
+
+.zone {
+  min-width: 0;
+}
+
+.zone-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.zone-list,
+.stack-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.card-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px;
+  background: #fbfcfd;
+}
+
+.card-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.card-row.tapped .card-name {
+  color: var(--gold);
+  font-style: italic;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.empty {
+  color: var(--muted);
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  min-height: 34px;
+}
+
+.sidebar {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+.panel {
+  padding: 12px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.stack-list {
+  margin-bottom: 10px;
+}
+
+.stack-item {
+  border-left: 4px solid var(--violet);
+}
+
+.seen-list,
+.log-list {
+  display: grid;
+  gap: 8px;
+  max-height: 320px;
+  overflow: auto;
+}
+
+.seen-card,
+.log-item {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px;
+  background: #fbfcfd;
+}
+
+.seen-card a {
+  color: var(--teal-dark);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.seen-card a:hover {
+  text-decoration: underline;
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+body {
+  background:
+    linear-gradient(135deg, rgba(42, 91, 78, 0.10), rgba(153, 117, 45, 0.08)),
+    var(--bg);
+}
+
+.topbar {
+  background: #fbfcfd;
+}
+
+.layout {
+  align-items: start;
+}
+
+.board {
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.00)),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 9px),
+    #234f43;
+  border: 1px solid #1e473d;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  min-height: calc(100vh - 112px);
+  padding: 14px;
+}
+
+.match-strip {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 8px 20px rgba(9, 30, 25, 0.18);
+}
+
+.game-engine-panel {
+  background: rgba(252, 253, 251, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.62);
+  border-radius: 8px;
+  box-shadow: 0 8px 20px rgba(9, 30, 25, 0.16);
+  margin-bottom: 14px;
+  padding: 12px;
+}
+
+.engine-head {
+  align-items: start;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.engine-head h2 {
+  color: #173a33;
+  font-size: 16px;
+}
+
+.engine-head p {
+  color: #485a61;
+  line-height: 1.35;
+  margin-top: 4px;
+}
+
+.engine-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.engine-facts {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-top: 10px;
+}
+
+.engine-facts div {
+  background: #eef4f1;
+  border: 1px solid #d7e4df;
+  border-radius: 6px;
+  min-width: 0;
+  padding: 7px;
+}
+
+.engine-facts strong {
+  color: #5f6d73;
+  display: block;
+  font-size: 11px;
+  margin-bottom: 3px;
+  text-transform: uppercase;
+}
+
+.engine-facts span {
+  color: #172026;
+  display: block;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.engine-notes {
+  color: #334148;
+  display: grid;
+  gap: 4px;
+  line-height: 1.35;
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+
+.player-grid {
+  gap: 16px;
+}
+
+.player-card {
+  background: rgba(252, 253, 251, 0.96);
+  border-color: rgba(255, 255, 255, 0.58);
+  overflow: hidden;
+  position: relative;
+}
+
+.player-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  background: #9bb4aa;
+}
+
+.player-card.is-active::before {
+  background: var(--gold);
+}
+
+.player-card.has-priority {
+  outline: 2px solid rgba(39, 117, 111, 0.34);
+  outline-offset: 2px;
+}
+
+.player-head {
+  background:
+    linear-gradient(90deg, rgba(39, 117, 111, 0.08), rgba(185, 128, 34, 0.08)),
+    #ffffff;
+}
+
+.player-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+  min-height: 20px;
+}
+
+.player-badges span {
+  border: 1px solid rgba(39, 117, 111, 0.30);
+  border-radius: 999px;
+  color: var(--teal-dark);
+  background: rgba(39, 117, 111, 0.08);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+}
+
+.life-box {
+  background: #172026;
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.life-box button {
+  background: #26343b;
+  border-color: #3b4b52;
+  color: #ffffff;
+}
+
+.life {
+  color: #ffffff;
+}
+
+.stat {
+  border: 1px solid transparent;
+  text-align: left;
+}
+
+.stat:hover {
+  background: #e8f0ed;
+}
+
+.zone-grid {
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+}
+
+.zone-hand,
+.zone-battlefield {
+  grid-column: 1 / -1;
+}
+
+.zone {
+  background: rgba(239, 244, 241, 0.70);
+  border: 1px solid rgba(39, 117, 111, 0.14);
+  border-radius: 8px;
+  padding: 8px;
+  min-height: 104px;
+}
+
+.zone-head h3 {
+  color: #20322d;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.card-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.card-slot {
+  list-style: none;
+  min-height: 158px;
+  position: relative;
+  width: 112px;
+}
+
+.mtg-card {
+  --card-accent: #63747c;
+  width: 112px;
+  aspect-ratio: 0.716;
+  border: 1px solid #1c2428;
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(245, 241, 229, 0.92)),
+    #eee7d8;
+  box-shadow: 0 5px 12px rgba(20, 26, 30, 0.18);
+  color: #172026;
+  display: grid;
+  grid-template-rows: minmax(34px, auto) 1fr auto auto;
+  gap: 4px;
+  padding: 6px;
+  position: relative;
+  overflow: hidden;
+  transition: border-color 140ms ease, box-shadow 140ms ease, min-height 140ms ease, width 140ms ease;
+}
+
+.mtg-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5px;
+  background: var(--card-accent);
+}
+
+.mtg-card:hover,
+.mtg-card:focus,
+.mtg-card:focus-within,
+.mtg-card.context-open {
+  border-color: var(--card-accent);
+  box-shadow: 0 7px 15px rgba(20, 26, 30, 0.24);
+  left: 0;
+  min-height: 238px;
+  outline: none;
+  position: absolute;
+  top: 0;
+  width: 172px;
+  z-index: 20;
+}
+
+.mtg-card.tapped {
+  filter: saturate(0.72);
+}
+
+.mtg-card.tapped::after {
+  content: "Girada";
+  position: absolute;
+  right: -26px;
+  top: 18px;
+  width: 92px;
+  transform: rotate(32deg);
+  background: rgba(23, 32, 38, 0.82);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  padding: 2px 0;
+}
+
+.tone-hand {
+  --card-accent: #3d73a8;
+}
+
+.tone-battlefield {
+  --card-accent: #27756f;
+}
+
+.tone-graveyard {
+  --card-accent: #687278;
+}
+
+.tone-exile {
+  --card-accent: #b98022;
+}
+
+.tone-command {
+  --card-accent: #6b5b95;
+}
+
+.tone-stack {
+  --card-accent: #8b4f8f;
+}
+
+.tone-library {
+  --card-accent: #2f6b4f;
+}
+
+.mtg-card-title {
+  display: grid;
+  gap: 2px;
+  border: 1px solid rgba(23, 32, 38, 0.18);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.78);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.15;
+  min-height: 30px;
+  padding: 4px;
+  overflow-wrap: anywhere;
+}
+
+.mtg-card-title b {
+  color: #5c4a20;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.mtg-card-art {
+  align-items: center;
+  background:
+    linear-gradient(135deg, rgba(39, 117, 111, 0.22), rgba(185, 128, 34, 0.22)),
+    #dbe4df;
+  border: 1px solid rgba(23, 32, 38, 0.20);
+  border-radius: 5px;
+  display: flex;
+  justify-content: center;
+  min-height: 46px;
+  overflow: hidden;
+}
+
+.mtg-card-art span {
+  color: rgba(23, 32, 38, 0.58);
+  font-size: 24px;
+  font-weight: 900;
+}
+
+.mtg-card-art img {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.mtg-card-type,
+.mtg-card-meta {
+  color: #334148;
+  font-size: 10px;
+  line-height: 1.1;
+  min-height: 12px;
+  overflow-wrap: anywhere;
+}
+
+.mtg-card-meta:empty {
+  min-height: 0;
+}
+
+.mtg-card-detail {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(23, 32, 38, 0.14);
+  border-radius: 5px;
+  display: none;
+  font-size: 10px;
+  line-height: 1.2;
+  max-height: 112px;
+  overflow: auto;
+  padding: 5px;
+}
+
+.mtg-card:hover .mtg-card-detail,
+.mtg-card:focus .mtg-card-detail,
+.mtg-card:focus-within .mtg-card-detail,
+.mtg-card.context-open .mtg-card-detail {
+  display: grid;
+  gap: 5px;
+}
+
+.mtg-card-type-line {
+  color: #20322d;
+  font-weight: 800;
+}
+
+.mtg-card-facts {
+  display: grid;
+  gap: 2px 6px;
+  grid-template-columns: 58px 1fr;
+  margin: 0;
+}
+
+.mtg-card-facts dt {
+  color: #5d6a70;
+  font-weight: 800;
+}
+
+.mtg-card-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.mtg-card-oracle {
+  color: #26363d;
+}
+
+.mtg-card-oracle p + p {
+  margin-top: 4px;
+}
+
+.mini-actions {
+  background: rgba(247, 243, 231, 0.96);
+  border: 1px solid rgba(23, 32, 38, 0.16);
+  border-radius: 6px;
+  bottom: 6px;
+  display: none;
+  flex-wrap: wrap;
+  gap: 3px;
+  left: 6px;
+  padding: 5px;
+  position: absolute;
+  right: 6px;
+  z-index: 6;
+}
+
+.mtg-card.context-open .mini-actions {
+  display: flex;
+}
+
+.card-play-actions,
+.card-edit-actions {
+  gap: 3px;
+}
+
+.card-edit-actions {
+  display: block;
+  opacity: 0.78;
+}
+
+.card-play-actions {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.card-edit-actions:not([open]) button {
+  display: none;
+}
+
+.card-edit-actions[open] button {
+  display: inline-flex;
+}
+
+.card-edit-actions summary {
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 800;
+  list-style: none;
+  padding: 3px 5px;
+}
+
+.card-edit-actions summary::-webkit-details-marker {
+  display: none;
+}
+
+.mini-actions button {
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 1;
+  min-height: 22px;
+  padding: 3px 5px;
+}
+
+.hidden-hand {
+  display: flex;
+  align-items: center;
+  min-height: 92px;
+  position: relative;
+}
+
+.card-back {
+  width: 56px;
+  aspect-ratio: 0.716;
+  border: 1px solid #1c2428;
+  border-radius: 7px;
+  background:
+    linear-gradient(135deg, transparent 42%, rgba(255,255,255,0.18) 42% 58%, transparent 58%),
+    radial-gradient(circle at center, #b98022 0 18%, #26343b 19% 34%, #6b2f2f 35% 100%);
+  box-shadow: 0 4px 10px rgba(20, 26, 30, 0.18);
+  margin-left: -30px;
+}
+
+.card-back:first-child {
+  margin-left: 0;
+}
+
+.hidden-count {
+  color: var(--muted);
+  font-weight: 700;
+  margin-left: 10px;
+}
+
+.stack-panel .stack-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stack-card {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.90), rgba(246, 237, 248, 0.92)),
+    #f1e7f4;
+}
+
+.panel {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.sidebar {
+  position: sticky;
+  top: 82px;
+}
+
+.is-hidden {
+  display: none;
+}
+
+.codex-panel textarea {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  min-height: 136px;
+  resize: vertical;
+  width: 100%;
+  padding: 8px;
+  margin-bottom: 8px;
+}
+
+.library-search-modal[hidden] {
+  display: none;
+}
+
+.library-search-modal {
+  align-items: end;
+  display: grid;
+  inset: 0;
+  padding: 18px;
+  position: fixed;
+  z-index: 60;
+}
+
+.library-search-backdrop {
+  background: rgba(13, 19, 23, 0.46);
+  inset: 0;
+  position: absolute;
+}
+
+.library-search-panel {
+  background: #fbfcfb;
+  border: 1px solid rgba(255, 255, 255, 0.74);
+  border-radius: 8px;
+  box-shadow: 0 24px 70px rgba(13, 19, 23, 0.34);
+  max-height: min(560px, calc(100vh - 36px));
+  overflow: hidden;
+  padding: 12px;
+  position: relative;
+  width: 100%;
+}
+
+.library-search-head,
+.library-search-foot {
+  align-items: start;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+.library-search-head p,
+.library-search-foot {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.library-search-carousel {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+  min-height: 238px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 4px 14px;
+}
+
+.library-search-choice {
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  flex: 0 0 auto;
+  min-height: 0;
+  padding: 0;
+}
+
+.library-search-choice .mtg-card {
+  cursor: pointer;
+}
+
+.library-search-choice:hover .mtg-card,
+.library-search-choice:focus .mtg-card {
+  box-shadow: 0 14px 30px rgba(20, 26, 30, 0.30);
+  transform: translateY(-5px);
+}
+
+.library-search-choice .mtg-card:hover,
+.library-search-choice .mtg-card:focus,
+.library-search-choice .mtg-card:focus-within {
+  left: auto;
+  min-height: 238px;
+  position: relative;
+  top: auto;
+  width: 172px;
+}
+
+@media (max-width: 1120px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    position: static;
+  }
+}
+
+@media (max-width: 820px) {
+  .topbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .toolbar {
+    justify-content: flex-start;
+  }
+
+  .match-strip,
+  .engine-head,
+  .engine-facts,
+  .player-grid,
+  .sidebar {
+    grid-template-columns: 1fr;
+  }
+
+  .engine-actions {
+    justify-content: flex-start;
+  }
+
+  .zone-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .start-screen {
+    padding: 14px;
+  }
+
+  .start-title h2 {
+    font-size: 26px;
+  }
+
+  .start-grid,
+  .start-deck-row {
+    grid-template-columns: 1fr;
+  }
+
+  .start-deck-actions,
+  .start-actions {
+    justify-content: flex-start;
+  }
+
+  .deck-info {
+    margin-left: 0;
+    max-width: 100%;
+    width: 100%;
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "profiles": [],
+  "template": {
+    "player_id": "opponent_a",
+    "display_name": "Rival A",
+    "deck_id": null,
+    "commander": null,
+    "power_level": 7,
+    "archetypes": [],
+    "primary_plan": "",
+    "secondary_plan": "",
+    "mulligan_priorities": [],
+    "interaction_style": {
+      "spot_removal": "medium",
+      "counterspells": "low",
+      "board_wipes": "medium",
+      "graveyard_hate": "some",
+      "politics": "pragmatic"
+    },
+    "combat_style": {
+      "attacks_early": false,
+      "prefers_safe_attacks": true,
+      "risk_tolerance": "medium"
+    },
+    "decision_biases": {
+      "protects_own_engine": true,
+      "answers_lethal_first": true,
+      "overextends": "sometimes",
+      "bluffs": "rarely"
+    },
+    "threat_triggers": [],
+    "known_weaknesses": []
+  }
+}

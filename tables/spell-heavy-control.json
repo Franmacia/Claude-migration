@@ -1,0 +1,32 @@
+{
+  "table_id": "spell_heavy_control",
+  "name": "Hechizos, control y pila",
+  "power_level": 7,
+  "speed": "medium",
+  "expected_win_turn": "7-10",
+  "combo_policy": {
+    "allowed": true,
+    "turbo_combo": false,
+    "infinite_combos": "permitidos si son interactuables"
+  },
+  "interaction_profile": {
+    "spot_removal": "medium",
+    "board_wipes": "medium",
+    "counterspells": "high",
+    "graveyard_hate": "some",
+    "stack_complexity": "high"
+  },
+  "recommended_mix": [
+    "un mazo spellslinger",
+    "un mazo control/value",
+    "un mazo proactivo que obligue a responder"
+  ],
+  "politics_profile": {
+    "deals": "careful",
+    "threat_calls": "stack_and_engine_based",
+    "revenge_attacks": "rare",
+    "kingmaking": "avoid"
+  },
+  "mulligan_style": "priorizar mana y juego temprano",
+  "table_feel": "Muchas ventanas de prioridad y decisiones sobre que merece respuesta."
+}

@@ -1,0 +1,53 @@
+{
+  "table_id": "template",
+  "name": "Plantilla de mesa",
+  "power_level": 7,
+  "speed": "medium",
+  "expected_win_turn": "7-9",
+  "combo_policy": {
+    "allowed": true,
+    "turbo_combo": false,
+    "infinite_combos": "allowed_if_decklist_supports_them"
+  },
+  "interaction_profile": {
+    "spot_removal": "medium",
+    "board_wipes": "medium",
+    "counterspells": "medium",
+    "graveyard_hate": "some",
+    "stack_complexity": "medium"
+  },
+  "politics_profile": {
+    "deals": "short_term",
+    "kingmaking": "avoid",
+    "threat_memory": "enabled",
+    "revenge_attacks": "only_if_rational"
+  },
+  "opponent_slots": [
+    {
+      "slot": "Rival A",
+      "target_archetype": "aggro | value | control | combo | graveyard | tokens",
+      "role_at_table": "pressure | stabilizer | answer_player | scaling_engine",
+      "deck_id": null
+    },
+    {
+      "slot": "Rival B",
+      "target_archetype": "aggro | value | control | combo | graveyard | tokens",
+      "role_at_table": "pressure | stabilizer | answer_player | scaling_engine",
+      "deck_id": null
+    },
+    {
+      "slot": "Rival C",
+      "target_archetype": "aggro | value | control | combo | graveyard | tokens",
+      "role_at_table": "pressure | stabilizer | answer_player | scaling_engine",
+      "deck_id": null
+    }
+  ],
+  "visual_priority": [
+    "lethal_or_near_lethal",
+    "stack",
+    "mana_open",
+    "new_cards",
+    "threat_change",
+    "political_deals"
+  ]
+}

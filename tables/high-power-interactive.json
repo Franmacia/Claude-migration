@@ -1,0 +1,32 @@
+{
+  "table_id": "high_power_interactive",
+  "name": "High-power interactiva",
+  "power_level": 8,
+  "speed": "fast",
+  "expected_win_turn": "5-7",
+  "combo_policy": {
+    "allowed": true,
+    "turbo_combo": "limited",
+    "infinite_combos": "permitidos si la decklist los contiene"
+  },
+  "interaction_profile": {
+    "spot_removal": "high",
+    "board_wipes": "medium",
+    "counterspells": "medium_to_high",
+    "graveyard_hate": "medium",
+    "stack_complexity": "high"
+  },
+  "recommended_mix": [
+    "un mazo proactivo rapido",
+    "un mazo de value/combo",
+    "un mazo interactivo con counters o removal barato"
+  ],
+  "politics_profile": {
+    "deals": "minimal_and_pragmatic",
+    "threat_calls": "precise",
+    "revenge_attacks": "rare_if_suboptimal",
+    "kingmaking": "avoid"
+  },
+  "mulligan_style": "agresivo: manos lentas se devuelven mas a menudo",
+  "table_feel": "Partida tensa, eficiente, con ventanas de interaccion mas importantes."
+}

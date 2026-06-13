@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "updated": "2026-06-12",
+  "policy": {
+    "decklists_are_closed": true,
+    "no_cards_outside_registered_lists": true,
+    "verify_before_game": true,
+    "store_full_lists_in": "decks/"
+  },
+  "decks": [
+    {
+      "deck_id": "user_lord_of_the_nazgul",
+      "name": "Usuario - Lord of the Nazgûl",
+      "owner": "Usuario",
+      "role": "user",
+      "commander": "Lord of the Nazgûl",
+      "decklist_path": "decks/user_lord_nazgul.txt",
+      "status": "active",
+      "power_target": 7,
+      "archetypes": [
+        "spellslinger",
+        "typal",
+        "commander-centric",
+        "tempo-control"
+      ],
+      "known_plan": "Resolver Lord of the Nazgûl, encadenar instantaneos y conjuros, generar Wraiths y proteger piezas clave.",
+      "verified": {
+        "commander_cards": 1,
+        "deck_cards": 99,
+        "last_checked": "2026-06-12"
+      },
+      "notes": [
+        "Cambios activos: Crippling Fear, Lazotep Plating y Plumb the Forbidden dentro; Witch-king, Bringer of Ruin, Negate y Shore Up fuera.",
+        "Stock Up se mantiene."
+      ]
+    }
+  ],
+  "opponent_deck_pool": []
+}

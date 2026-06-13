@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "updated": "2026-06-13",
+  "source": "local-offline",
+  "policy": {
+    "no_network_from_work_app": true,
+    "images_are_local_only": true,
+    "missing_cards_use_proxy": true
+  },
+  "cards": {
+    "Lord of the Nazgûl": {
+      "name": "Lord of the Nazgûl",
+      "mana_cost": "{3}{U}{B}",
+      "type_line": "Legendary Creature — Wraith Noble",
+      "oracle_text": "Flying\nWraiths you control have protection from Ring-bearers.\nWhenever you cast an instant or sorcery spell, create a 3/3 black Wraith creature token with menace. Then if you control nine or more Wraiths, Wraiths you control have base power and toughness 9/9 until end of turn.",
+      "rarity": "rare",
+      "color_identity": [
+        "B",
+        "U"
+      ],
+      "scryfall_url": "https://scryfall.com/card/ltc/60/lord-of-the-nazg%C3%BBl",
+      "image": {
+        "local_path": "",
+        "remote_url": "",
+        "status": "missing"
+      },
+      "needs_data": false,
+      "is_legendary": true,
+      "supertypes": [
+        "Legendary"
+      ],
+      "card_types": [
+        "Creature"
+      ],
+      "subtypes": [
+        "Wraith",
+        "Noble"
+      ],
+      "creature_type": "Wraith Noble",
+      "power": "4",
+      "toughness": "3"
+    }
+  }
+}

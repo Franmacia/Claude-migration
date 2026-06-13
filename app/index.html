@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Partidas de Magic - Tabletop local</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Partidas de Magic</h1>
+      <p id="statusLine">Tabletop local sin red</p>
+    </div>
+    <div class="toolbar">
+      <button id="connectFolderBtn" type="button" title="Conectar carpeta del proyecto">Carpeta</button>
+      <button id="saveProjectBtn" class="manual-control" type="button" title="Guardar en la carpeta conectada">Guardar</button>
+      <button id="syncProjectBtn" type="button" title="Leer estado desde la carpeta conectada">Sincronizar</button>
+      <button id="codexPacketBtn" class="manual-control" type="button" title="Exportar resumen compacto para Codex">Paquete Codex</button>
+      <button id="editModeBtn" type="button" title="Mostrar controles manuales">Modo edición</button>
+      <button id="importBtn" class="manual-control" type="button" title="Importar estado JSON">Importar</button>
+      <button id="exportBtn" class="manual-control" type="button" title="Exportar estado JSON">Exportar</button>
+      <button id="resetBtn" class="manual-control" type="button" title="Reiniciar mesa local">Reset</button>
+    </div>
+  </header>
+
+  <section id="startScreen" class="start-screen">
+    <div class="start-shell">
+      <div class="start-title">
+        <span>Prepartida</span>
+        <h2>Configura la mesa</h2>
+        <p>Elige formato, nivel y rivales antes de entrar al tablero.</p>
+      </div>
+
+      <div class="start-grid">
+        <section class="start-card">
+          <h3>Mesa</h3>
+          <label>
+            Formato
+            <select id="gameModeSelect">
+              <option value="free_for_all">Todos contra todos</option>
+              <option value="two_headed_giant">Dos cabezas</option>
+            </select>
+          </label>
+          <label>
+            Nivel de mesa
+            <select id="powerLevelSelect">
+              <option value="6">Casual 6</option>
+              <option value="7">Mid-power 7</option>
+              <option value="8">High-power 8</option>
+            </select>
+          </label>
+          <label>
+            Dificultad de rivales
+            <select id="opponentDifficultySelect">
+              <option value="balanced">Equilibrada</option>
+              <option value="relaxed">Relajada</option>
+              <option value="sharp">Exigente</option>
+            </select>
+          </label>
+        </section>
+
+        <section class="start-card">
+          <div class="start-card-head">
+            <h3>Rivales</h3>
+            <button id="randomOpponentsBtn" type="button">Aleatorios</button>
+          </div>
+          <div id="opponentNameRows" class="name-rows"></div>
+        </section>
+
+        <section class="start-card start-card-wide">
+          <h3>Mazos y manos</h3>
+          <div id="startDeckRows" class="start-deck-rows"></div>
+        </section>
+      </div>
+
+      <div class="start-actions">
+        <button id="startGameMainBtn" class="primary" type="button">Entrar al tablero</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="layout">
+    <section class="board">
+      <div class="match-strip">
+        <div>
+          <span class="label">Turno</span>
+          <strong id="turnValue">0</strong>
+        </div>
+        <div>
+          <span class="label">Activo</span>
+          <select id="activePlayerSelect"></select>
+        </div>
+        <div>
+          <span class="label">Fase</span>
+          <select id="phaseSelect"></select>
+        </div>
+        <div>
+          <span class="label">Prioridad</span>
+          <select id="prioritySelect"></select>
+        </div>
+        <button id="nextTurnBtn" class="manual-control" type="button">Avanzar fase</button>
+        <button id="passPriorityBtn" class="manual-control" type="button">Pasar prioridad</button>
+      </div>
+
+      <section id="gameEnginePanel" class="game-engine-panel"></section>
+
+      <div id="playerGrid" class="player-grid"></div>
+    </section>
+
+    <aside class="sidebar">
+      <section class="panel codex-panel manual-control">
+        <div class="panel-head">
+          <h2>Puente manual</h2>
+          <button id="copyCodexPacketBtn" type="button">Copiar estado</button>
+        </div>
+        <textarea id="codexCommandInput" spellcheck="false" placeholder="Fallback: pega aqui ordenes JSON si no usamos sincronizacion por archivo"></textarea>
+        <button id="applyCodexCommandsBtn" class="wide" type="button">Aplicar ordenes</button>
+      </section>
+
+      <section class="panel stack-panel">
+        <div class="panel-head">
+          <h2>Pila</h2>
+          <button id="addStackBtn" class="manual-control" type="button">Añadir</button>
+        </div>
+        <ol id="stackList" class="stack-list"></ol>
+        <button id="resolveStackBtn" class="wide manual-control" type="button">Resolver objeto superior</button>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Cartas vistas</h2>
+          <button id="addSeenBtn" class="manual-control" type="button">Añadir</button>
+        </div>
+        <div id="seenCards" class="seen-list"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Log</h2>
+          <button id="addLogBtn" class="manual-control" type="button">Nota</button>
+        </div>
+        <div id="logList" class="log-list"></div>
+      </section>
+    </aside>
+  </main>
+
+  <div id="librarySearchModal" class="library-search-modal" hidden>
+    <div class="library-search-backdrop" data-library-search-cancel="true"></div>
+    <section class="library-search-panel">
+      <div class="library-search-head">
+        <div>
+          <h2 id="librarySearchTitle">Buscar en biblioteca</h2>
+          <p id="librarySearchSummary"></p>
+        </div>
+        <button id="librarySearchCloseBtn" type="button" title="Cerrar busqueda">Cerrar</button>
+      </div>
+      <div id="librarySearchCarousel" class="library-search-carousel"></div>
+      <div class="library-search-foot">
+        <span id="librarySearchStatus"></span>
+        <button id="librarySearchShuffleBtn" type="button">Barajar sin elegir</button>
+      </div>
+    </section>
+  </div>
+
+  <input id="fileInput" type="file" accept="application/json,.json" hidden>
+  <input id="deckInput" type="file" accept=".txt,text/plain" hidden>
+  <script src="card-database.js"></script>
+  <script src="card-ui.js"></script>
+  <script src="deck-engine.js"></script>
+  <script src="state-core.js"></script>
+  <script src="command-engine.js"></script>
+  <script src="rules-engine.js"></script>
+  <script src="card-analyzer.js"></script>
+  <script src="library-search.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>

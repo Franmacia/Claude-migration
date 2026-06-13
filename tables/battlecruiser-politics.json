@@ -1,0 +1,32 @@
+{
+  "table_id": "battlecruiser_politics",
+  "name": "Battlecruiser con politica",
+  "power_level": 6,
+  "speed": "slow_to_medium",
+  "expected_win_turn": "9-12",
+  "combo_policy": {
+    "allowed": false,
+    "turbo_combo": false,
+    "infinite_combos": "evitar salvo acuerdo expreso"
+  },
+  "interaction_profile": {
+    "spot_removal": "medium",
+    "board_wipes": "medium",
+    "counterspells": "low",
+    "graveyard_hate": "low",
+    "stack_complexity": "low"
+  },
+  "recommended_mix": [
+    "criaturas grandes o value de permanentes",
+    "tokens o tribal",
+    "un mazo con wipes para estabilizar"
+  ],
+  "politics_profile": {
+    "deals": "common",
+    "threat_calls": "table_talk",
+    "revenge_attacks": "human_but_not_suicidal",
+    "kingmaking": "avoid"
+  },
+  "mulligan_style": "relajado: manos jugables se mantienen",
+  "table_feel": "Mas combate, permanentes grandes y pactos temporales."
+}

@@ -1,0 +1,58 @@
+{
+  "game": {
+    "name": "Partidas de Magic",
+    "format": "Commander",
+    "status": "not_started",
+    "seed": "partidas-de-magic-example-001",
+    "turn": 0,
+    "active_player": null,
+    "phase": null,
+    "step": null,
+    "priority": null
+  },
+  "resources": {
+    "table_profile": "tables/mid-power-interactive.json",
+    "engine_prompt": "work/engine-prompt.md",
+    "visual_protocol": "work/visual-board-protocol.md",
+    "decision_protocol": "work/decision-protocol.md",
+    "zone_and_mana_protocol": "work/zone-and-mana-protocol.md",
+    "realism_audit": "work/realism-audit.md",
+    "threat_assessment": "work/threat-assessment.md",
+    "table_memory": "work/table-memory.md",
+    "tabletop_state": "work/tabletop-state.json",
+    "tabletop_app": "app/index.html",
+    "deck_database": "database/decks.json",
+    "opponent_profiles_database": "database/opponent-profiles.json",
+    "cards_seen_database": "database/cards-seen.json"
+  },
+  "players": [
+    {
+      "id": "user",
+      "name": "Usuario",
+      "deck": "decks/user_lord_nazgul.txt",
+      "commander": "Lord of the Nazgûl",
+      "life": 40,
+      "commander_damage_taken": {},
+      "mana_pool": "",
+      "open_mana": "",
+      "hand": [],
+      "library": {
+        "known_top": [],
+        "hidden_order_seeded": true,
+        "cards_remaining": null
+      },
+      "battlefield": [],
+      "graveyard": [],
+      "exile": [],
+      "command_zone": ["Lord of the Nazgûl"]
+    }
+  ],
+  "stack": [],
+  "turn_log": [],
+  "known_information": [],
+  "politics_and_threats": {
+    "current_assessment": "Evaluar solo por estado real de mesa, recursos, amenazas visibles y patrones de juego.",
+    "do_not_focus_user_artificially": true
+  },
+  "pending_user_choices": []
+}

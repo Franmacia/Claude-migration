@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "games": [],
+  "fields": {
+    "game_id": "id estable de la partida",
+    "date": "fecha",
+    "seed": "seed usada",
+    "table_profile": "archivo de tables/",
+    "players": "comandantes y mazos",
+    "result": "ganador o partida pausada",
+    "turns": "numero de turnos",
+    "notes": "resumen breve",
+    "important_cards_seen": "cartas decisivas registradas en cards-seen"
+  }
+}

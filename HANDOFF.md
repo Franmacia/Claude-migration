@@ -1,0 +1,76 @@
+# Handoff rapido - TableTop Magic
+
+Lee esto primero. Si falta detalle, abre `context/README.md` y desde ahi solo el bloque necesario.
+
+## Modo de trabajo
+
+- Responder en espanol.
+- Ahorrar tokens: leer solo el modulo/documento necesario para la tarea.
+- App local `file://`: sin npm, sin servidor, sin imports ES.
+- Sin red automatica. Scryfall solo en consultas exactas y moderadas si aporta.
+- Editar con `apply_patch`.
+- Mantener LF salvo que el fichero existente use CRLF.
+- Validar JS tocado con `node --check app\archivo.js`.
+
+## Donde esta el contexto por bloques
+
+- `context/README.md`: indice de bloques. Leerlo si este handoff no basta.
+- `PROJECT_CONTEXT.md`: legado/respaldo. Evitarlo salvo emergencia.
+
+## App anterior, si aplica
+
+Ruta anterior:
+
+`C:\Users\fmaciaal\Documents\Codex\2026-06-12\partidas-de-magic`
+
+Si se trabaja en esa app, leer en este orden:
+
+1. `work/module-index.md`
+2. `work/code-map.md`
+3. Solo el modulo afectado
+4. `work/handoff-next-conversation.md` solo si falta detalle
+
+## Arquitectura minima de la app
+
+- `app/main.js`: DOM, eventos, render, guardado.
+- `app/rules-engine.js`: turnos, fases, prioridad, pila, acciones legales.
+- `app/library-search.js`: buscar en biblioteca, filtros, carrusel.
+- `app/card-analyzer.js`: indice local de efectos.
+- `database/cards.json`: catalogo.
+- `work/tabletop-state.json`: estado sincronizable.
+
+## Estado y prioridades
+
+La app ya tenia: prepartida, carga de mazos, mulligan, mesa Commander, zonas, mano visible/oculta, pila, log, modo edicion, hover de cartas, acciones por fase/prioridad, busqueda en biblioteca y analisis local.
+
+Pendiente tecnico, por prioridad:
+
+1. Probar/afinar busqueda en biblioteca: fetch/tutor, `Path to Exile`, `Chaos Warp`, fetchlands, transmute, landcycling.
+2. Hacer que `rules-engine` use `cardEngineIndex`.
+3. Mejorar prioridad: contar pases y resolver pila cuando todos pasen.
+4. Mejorar acciones de rivales sin revelar info oculta.
+5. Validar mana/costes.
+
+## UX acordada
+
+- No popup grande para detalle normal de carta.
+- Detalle por hover/expansion.
+- Modal/carrusel si para busqueda en biblioteca.
+- Evitar botones nuevos si el flujo encaja en controles existentes.
+
+## Simulacion Commander
+
+- Mesa objetiva: sin focus artificial al usuario.
+- Threat assessment por estado real.
+- No robar conveniente ni anadir cartas fuera de listas.
+- Oponentes juegan a ganar.
+- No dar ayuda estrategica salvo reglas si se pregunta.
+- Mostrar estado, pila, ventanas y opciones legales numeradas.
+- Decir mana abierto en ventanas relevantes.
+
+## Rutas rapidas
+
+- Codigo/app: `context/app.md`; si es busqueda en biblioteca, tambien `context/library-search.md`.
+- Partida Commander: `context/simulation.md` + `context/commander-game.md`.
+- Mazos/listas: `context/decks.md`.
+- Hilos/rutas historicas: `context/sources.md`.
