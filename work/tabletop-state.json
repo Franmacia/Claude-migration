@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "updated": "2026-06-12T00:00:00.000Z",
+  "app": "Partidas de Magic tabletop local",
+  "cardCatalog": {},
+  "deckCards": {},
+  "ui": {
+    "editMode": false
+  },
+  "game": {
+    "name": "Partidas de Magic",
+    "status": "not_started",
+    "seed": "partidas-de-magic-example-001",
+    "mode": "free_for_all",
+    "powerLevel": "7",
+    "opponentDifficulty": "balanced",
+    "turn": 0,
+    "activePlayerId": "user",
+    "phase": "Setup",
+    "priorityPlayerId": "user",
+    "stack": []
+  },
+  "players": [
+    {
+      "id": "user",
+      "name": "Usuario",
+      "commander": "Lord of the Nazgûl",
+      "life": 40,
+      "hand": [],
+      "handCount": 0,
+      "library": [],
+      "libraryCount": 0,
+      "mulligans": 0,
+      "deckLoaded": false,
+      "deckName": "",
+      "manaOpen": "",
+      "threat": 0,
+      "battlefield": [],
+      "graveyard": [],
+      "exile": [],
+      "commandZone": [
+        {
+          "name": "Lord of the Nazgûl",
+          "tapped": false,
+          "counters": 0
+        }
+      ],
+      "notes": ""
+    },
+    {
+      "id": "opponent_a",
+      "name": "Rival A",
+      "commander": "pendiente",
+      "life": 40,
+      "hand": [],
+      "handCount": 0,
+      "library": [],
+      "libraryCount": 0,
+      "mulligans": 0,
+      "deckLoaded": false,
+      "deckName": "",
+      "manaOpen": "",
+      "threat": 0,
+      "battlefield": [],
+      "graveyard": [],
+      "exile": [],
+      "commandZone": [],
+      "notes": ""
+    },
+    {
+      "id": "opponent_b",
+      "name": "Rival B",
+      "commander": "pendiente",
+      "life": 40,
+      "hand": [],
+      "handCount": 0,
+      "library": [],
+      "libraryCount": 0,
+      "mulligans": 0,
+      "deckLoaded": false,
+      "deckName": "",
+      "manaOpen": "",
+      "threat": 0,
+      "battlefield": [],
+      "graveyard": [],
+      "exile": [],
+      "commandZone": [],
+      "notes": ""
+    },
+    {
+      "id": "opponent_c",
+      "name": "Rival C",
+      "commander": "pendiente",
+      "life": 40,
+      "hand": [],
+      "handCount": 0,
+      "library": [],
+      "libraryCount": 0,
+      "mulligans": 0,
+      "deckLoaded": false,
+      "deckName": "",
+      "manaOpen": "",
+      "threat": 0,
+      "battlefield": [],
+      "graveyard": [],
+      "exile": [],
+      "commandZone": [],
+      "notes": ""
+    }
+  ],
+  "cardsSeen": [
+    {
+      "name": "Lord of the Nazgûl",
+      "scryfall_url": "https://scryfall.com/search?q=%21%22Lord%20of%20the%20Nazg%C3%BBl%22",
+      "first_seen": "setup",
+      "first_seen_zone": "command_zone",
+      "seen_from": [
+        "Usuario"
+      ],
+      "notes": "Comandante del usuario."
+    }
+  ],
+  "log": [
+    {
+      "time": "12/06/2026, 00:00",
+      "text": "Mesa local creada. No hay llamadas de red ni dependencias externas."
+    }
+  ]
+}

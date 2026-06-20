@@ -1,0 +1,37 @@
+{
+  "note": "Estado privado para informacion oculta. No mostrar al usuario salvo que una regla la revele.",
+  "seed": "partidas-de-magic-example-001",
+  "players": [
+    {
+      "id": "user",
+      "hidden_library_order": [],
+      "hidden_hand_notes": [],
+      "mulligans": 0
+    },
+    {
+      "id": "opponent_a",
+      "deck": null,
+      "hidden_library_order": [],
+      "hand": [],
+      "mulligans": 0,
+      "private_plan": ""
+    },
+    {
+      "id": "opponent_b",
+      "deck": null,
+      "hidden_library_order": [],
+      "hand": [],
+      "mulligans": 0,
+      "private_plan": ""
+    },
+    {
+      "id": "opponent_c",
+      "deck": null,
+      "hidden_library_order": [],
+      "hand": [],
+      "mulligans": 0,
+      "private_plan": ""
+    }
+  ],
+  "random_events": []
+}

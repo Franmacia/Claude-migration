@@ -1,0 +1,32 @@
+{
+  "table_id": "tribal_creature_pressure",
+  "name": "Presion tribal y combate",
+  "power_level": 7,
+  "speed": "medium",
+  "expected_win_turn": "7-9",
+  "combo_policy": {
+    "allowed": true,
+    "turbo_combo": false,
+    "infinite_combos": "secundarios, no plan principal"
+  },
+  "interaction_profile": {
+    "spot_removal": "medium",
+    "board_wipes": "medium_to_high",
+    "counterspells": "low",
+    "graveyard_hate": "some",
+    "stack_complexity": "low_to_medium"
+  },
+  "recommended_mix": [
+    "un tribal explosivo",
+    "un mazo de tokens o aristocrats",
+    "un mazo de value con wipes o lifegain"
+  ],
+  "politics_profile": {
+    "deals": "combat_oriented",
+    "threat_calls": "based_on_board_power",
+    "revenge_attacks": "possible_if_profitable",
+    "kingmaking": "avoid"
+  },
+  "mulligan_style": "buscar curva inicial y colores",
+  "table_feel": "La mesa cambia rapido por ataques, bloqueos, wipes y rebuilds."
+}

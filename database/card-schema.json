@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "description": "Contrato local para cartas cacheadas. La app de trabajo no descarga datos ni imagenes.",
+  "card": {
+    "name": "Sol Ring",
+    "mana_cost": "{1}",
+    "type_line": "Artifact",
+    "oracle_text": "{T}: Add {C}{C}.",
+    "rarity": "uncommon",
+    "color_identity": [],
+    "is_legendary": false,
+    "supertypes": [],
+    "card_types": [
+      "Artifact"
+    ],
+    "subtypes": [],
+    "creature_type": "",
+    "power": "",
+    "toughness": "",
+    "scryfall_url": "https://scryfall.com/card/...",
+    "image": {
+      "local_path": "assets/card-images/sol-ring.jpg",
+      "remote_url": "https://cards.scryfall.io/...",
+      "status": "cached"
+    },
+    "needs_data": false
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "table_id": "mid_power_interactive",
+  "name": "Mid-power interactiva",
+  "power_level": 7,
+  "speed": "medium",
+  "expected_win_turn": "7-9",
+  "combo_policy": {
+    "allowed": true,
+    "turbo_combo": false,
+    "infinite_combos": "permitidos si estan en decklist, pero no como plan turbo principal"
+  },
+  "interaction_profile": {
+    "spot_removal": "medium",
+    "board_wipes": "medium",
+    "counterspells": "low_to_medium",
+    "graveyard_hate": "some",
+    "stack_complexity": "medium"
+  },
+  "recommended_mix": [
+    "un mazo de presion de criaturas o tokens",
+    "un mazo de valor o cementerio",
+    "un mazo con interaccion azul o removal eficiente"
+  ],
+  "politics_profile": {
+    "deals": "short_term",
+    "threat_calls": "frequent_but_grounded",
+    "revenge_attacks": "limited",
+    "kingmaking": "avoid"
+  },
+  "mulligan_style": "razonable: buscar manos funcionales, no perfectas",
+  "table_feel": "Partida dinamica con amenazas visibles, respuestas reales y espacio para decisiones politicas."
+}

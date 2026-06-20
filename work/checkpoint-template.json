@@ -1,0 +1,46 @@
+{
+  "checkpoint_id": "checkpoint-001",
+  "created_after": "turno 0",
+  "reason": "inicio o pausa de partida",
+  "public_summary": {
+    "turn": 0,
+    "active_player": null,
+    "phase": null,
+    "priority": null,
+    "life_totals": {
+      "Usuario": 40,
+      "Rival A": 40,
+      "Rival B": 40,
+      "Rival C": 40
+    },
+    "battlefields": {
+      "Usuario": [],
+      "Rival A": [],
+      "Rival B": [],
+      "Rival C": []
+    },
+    "graveyards": {
+      "Usuario": [],
+      "Rival A": [],
+      "Rival B": [],
+      "Rival C": []
+    },
+    "exile": {
+      "Usuario": [],
+      "Rival A": [],
+      "Rival B": [],
+      "Rival C": []
+    },
+    "stack": [],
+    "revealed_information": []
+  },
+  "threat_assessment": "Sin evaluar.",
+  "next_required_action": "Continuar desde el estado actual.",
+  "files_to_load_next_time": [
+    "work/engine-prompt.md",
+    "work/compact-state.md",
+    "work/game-state.json",
+    "work/private-state.json",
+    "work/card-links.md"
+  ]
+}

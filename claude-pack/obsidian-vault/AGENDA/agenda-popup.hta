@@ -1,0 +1,94 @@
+﻿<html>
+<head>
+<HTA:APPLICATION
+  CAPTION="no"
+  BORDER="dialog"
+  BORDERSTYLE="normal"
+  SINGLEINSTANCE="yes"
+  WINDOWSTATE="normal"
+  MAXIMIZEBUTTON="no"
+  MINIMIZEBUTTON="no"
+  SCROLL="no"
+  SYSMENU="no"
+/>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI',sans-serif; }
+  body {
+    background: #FFF9C4;
+    color: #3E2700;
+    padding: 0;
+    user-select: none;
+    overflow: hidden;
+    position: relative;
+  }
+  #titlebar {
+    background: #F9E84A;
+    padding: 8px 10px 6px 10px;
+    cursor: move;
+    border-bottom: 1px solid #D4C200;
+  }
+  #titlebar span { font-weight: 700; font-size: 13px; letter-spacing: 0.5px; }
+  #close {
+    position: absolute;
+    top: 2px; right: 4px;
+    background: none; border: none; cursor: pointer;
+    font-size: 18px; font-weight: 700; color: #7a5f00;
+    padding: 2px 6px;
+    line-height: 1;
+    z-index: 99;
+  }
+  #close:hover { color: #c00; background: rgba(200,0,0,0.1); border-radius: 3px; }
+  #body { padding: 8px 10px 10px; }
+  .day-header {
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    color: #8a6800; margin: 10px 0 4px; text-transform: uppercase;
+  }
+  .day-header:first-child { margin-top: 2px; }
+  .event {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 2px; font-size: 13px; border-bottom: 1px solid #f0e060;
+  }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; min-width:10px; margin-right:2px; vertical-align:middle; }
+  .prio { color: #cc0000; font-weight:900; font-size:14px; min-width:14px; text-align:center; }
+  .prio-empty { min-width:14px; }
+  .hora { font-size:12px; color:#7a5f00; min-width:58px; font-variant-numeric: tabular-nums; padding-right: 8px; border-right: 1px solid #d4c200; margin-right: 4px; }
+  .titulo { flex:1; line-height:1.4; }
+  .tipo { font-size:10px; color:#bba020; padding-left:6px; white-space:nowrap; }
+  .empty { padding: 14px 0; color: #aaa; font-style: italic; font-size:13px; }
+  .event.past { opacity: 0.45; }
+  .event.past .titulo { text-decoration: line-through; color: #999; }
+  .event.next { background: rgba(255,220,0,0.35); border-radius: 4px; padding-left: 4px; margin: 2px -4px; }
+  .event.next .titulo { font-weight: 700; color: #3E2700; }
+</style>
+<script>
+  window.onload = function() {
+    window.resizeTo(340, 160);
+    window.moveTo(-352, 12);
+    window.focus();
+  };
+  function closeMe() { window.close(); }
+
+  var ox, oy;
+  function startDrag() {
+    ox = window.event.clientX;
+    oy = window.event.clientY;
+    document.onmousemove = function() {
+      window.moveBy(window.event.clientX - ox, window.event.clientY - oy);
+    };
+    document.onmouseup = function() {
+      document.onmousemove = null;
+      document.onmouseup = null;
+    };
+  }
+</script>
+</head>
+<body>
+  <div id="titlebar" onmousedown="startDrag()">
+    <span>AGENDA  19/06</span>
+    <button id="close" onclick="closeMe()">x</button>
+  </div>
+  <div id="body">
+    <div class='empty'>Sin eventos proximos</div>
+  </div>
+</body>
+</html>

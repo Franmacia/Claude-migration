@@ -1,0 +1,8 @@
+# Overrides personales de Claude Code (no compartir)
+.claude/settings.local.json
+
+# Salidas generadas
+outputs/
+
+# Grafo de conocimiento graphify (regenerable con `graphify update .`)
+graphify-out/

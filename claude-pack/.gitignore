@@ -1,0 +1,9 @@
+# Restos de staging temporal usados al construir el pack
+_cmstage*/
+
+# Credenciales — nunca subir
+*token*.json
+*credential*
+client_secret*
+*.pem
+*.key

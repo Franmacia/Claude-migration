@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "updated": "2026-06-12",
+  "policy": {
+    "register_when": [
+      "La carta aparece publicamente en mesa, pila, cementerio, exilio o zona de mando.",
+      "La carta se revela desde mano o biblioteca.",
+      "El usuario pide enlace, texto o aclaracion de reglas.",
+      "La carta es relevante para una decision actual."
+    ],
+    "do_not_repeat_links_every_turn": true,
+    "use_full_card_names": true
+  },
+  "cards": [
+    {
+      "name": "Lord of the Nazgûl",
+      "scryfall_url": "https://scryfall.com/search?q=%21%22Lord%20of%20the%20Nazg%C3%BBl%22",
+      "first_seen": "setup",
+      "first_seen_zone": "command_zone",
+      "seen_from": [
+        "Usuario"
+      ],
+      "owners": [
+        "Usuario"
+      ],
+      "notes": "Comandante del usuario."
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+# Este proyecto trabaja en LF. Forzar LF evita ruido CRLF<->LF
+# entre maquinas y entre Codex / Claude Code.
+* text=auto eol=lf
+
+# Binarios: no normalizar.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary

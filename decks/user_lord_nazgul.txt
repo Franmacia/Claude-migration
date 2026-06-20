@@ -1,0 +1,97 @@
+Commander:
+1 Lord of the Nazgûl
+
+Deck:
+1 Amoeboid Changeling
+1 An Offer You Can't Refuse
+1 Aphotic Wisps
+1 Arcane Denial
+1 Arcane Signet
+1 Archmage Emeritus
+1 Baral, Chief of Compliance
+1 Bender's Waterskin
+1 Birthday Escape
+1 Black Market Connections
+1 Bojuka Bog
+1 Brainstorm
+1 Call of the Ring
+1 Changeling Outcast
+1 City of Brass
+1 Clearwater Pathway
+1 Command Tower
+1 Consider
+1 Counterspell
+1 Cover of Darkness
+1 Crippling Fear
+1 Dark Ritual
+1 Dimir Signet
+1 Drowned Catacomb
+1 Feed the Swarm
+1 Fell the Profane
+1 Fellwar Stone
+1 Firdoch Core
+1 Frantic Search
+1 Gale, Waterdeep Prodigy
+1 Gitaxian Probe
+1 Glasspool Mimic
+1 Gloomlake Verge
+1 Go for the Throat
+1 Irenicus's Vile Duplication
+7 Island
+1 Isochron Scepter
+1 Kindred Discovery
+1 Kindred Dominance
+1 Lazotep Plating
+1 Lightning Greaves
+1 Malakir Rebirth
+1 March of Swirling Mist
+1 Maskwood Nexus
+1 Mind Stone
+1 Misty Rainforest
+1 Mothdust Changeling
+1 Muddle the Mixture
+1 Mutavault
+1 Mystic Remora
+1 Mystic Sanctuary
+1 Mystic Speculation
+3 Nazgûl
+1 Ojer Pakpatiq, Deepest Epoch
+1 Opt
+1 Plumb the Forbidden
+1 Polluted Delta
+1 Ponder
+1 Pongify
+1 Preordain
+1 Reflecting Pool
+1 Ringsight
+1 Rivendell
+1 Shadow Rift
+1 Shantotto's Coercion
+1 Shipwreck Marsh
+1 Sink into Stupor
+1 Slip Out the Back
+1 Snap
+1 Sol Ring
+1 Spark Double
+1 Stock Up
+1 Stubborn Denial
+1 Sunken Hollow
+1 Sunken Ruins
+5 Swamp
+1 Swan Song
+1 Tainted Strike
+1 Talisman of Dominance
+1 Talrand, Sky Summoner
+1 The Black Gate
+1 Thought Scour
+1 Toxic Deluge
+1 Undercity Sewers
+1 Underground River
+1 Watery Grave
+1 Witch-king of Angmar
+
+Changes applied:
+- Removed Witch-king, Bringer of Ruin; added Crippling Fear.
+- Removed Negate; added Lazotep Plating.
+- Removed Shore Up; added Plumb the Forbidden.
+- Stock Up remains in the active list.
