@@ -85,7 +85,8 @@
     let phyrexian = 0;
     for (const sym of symbols) {
       if (sym === "X") { hasX = true; continue; }
-      if (!isNaN(sym)) { generic += parseInt(sym, 10); continue; }
+      if (sym === "") continue;
+      if (/^[0-9]+$/.test(sym)) { generic += parseInt(sym, 10); continue; }
       if (sym.endsWith("/P")) {
         const base = sym.slice(0, -2);
         if ("WUBRGC".includes(base)) colored.push(base);

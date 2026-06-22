@@ -50,6 +50,21 @@
     return out;
   }
 
+  // Para zonas distintas de hand/commandZone solo se permite lanzar si el oracle
+  // tiene una palabra clave que lo autorice (flashback, escape, foretell, etc).
+  // De lo contrario un cementerio lleno generaria docenas de acciones falsas.
+  function zoneCastGate(zone, oracle) {
+    if (zone === "hand" || zone === "commandZone") return true;
+    if (zone === "graveyard") {
+      return /\b(flashback|retrospectiva|jump-start|recargar|escape|escapatoria|aftermath|secuela|disturb|perturbar|retrace|desandar)\b/.test(oracle);
+    }
+    if (zone === "exile") {
+      return /\b(foretell|profetizar|plot|suspend|suspender|adventure|aventura)\b/.test(oracle)
+        || (oracle.includes("you may cast") && oracle.includes("from exile"));
+    }
+    return false;
+  }
+
   function addZoneSpellActions(out, actor, zone, context, sorcerySpeed, landDone) {
     const cards = actor[zone];
     if (!Array.isArray(cards)) return;
@@ -77,6 +92,7 @@
       }
 
       if (!knownSpell) return;
+      if (!zoneCastGate(zone, oracle)) return;
       const canCastNow = isInstantSpeed || sorcerySpeed;
       if (!canCastNow) return;
 

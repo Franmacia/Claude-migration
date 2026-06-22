@@ -144,4 +144,41 @@ function ctx(catalog) {
   assert.equal(actions.length, 0);
 }
 
+// 11. Sorcery normal en cementerio (sin keyword) -> NO castSpell.
+{
+  const s = baseState();
+  s.players[0].graveyard = [{ name: "Wrath of God" }];
+  const catalog = { "Wrath of God": { name: "Wrath of God", card_types: ["Sorcery"], mana_cost: "{2}{W}{W}", oracle_text: "" } };
+  const actions = A.listLegalActions(s, "user", ctx(catalog));
+  assert.ok(!actions.some((a) => a.type === "castSpell" && a.source === "graveyard"));
+}
+
+// 12. Hechizo con Flashback en cementerio -> SI castSpell desde graveyard.
+{
+  const s = baseState();
+  s.players[0].graveyard = [{ name: "Faithless Looting" }];
+  const catalog = { "Faithless Looting": { name: "Faithless Looting", card_types: ["Sorcery"], mana_cost: "{R}", oracle_text: "Draw two, discard two. Flashback {2}{R}." } };
+  const actions = A.listLegalActions(s, "user", ctx(catalog));
+  assert.ok(actions.some((a) => a.type === "castSpell" && a.source === "graveyard"));
+}
+
+// 13. Comandante en commandZone -> siempre listada.
+{
+  const s = baseState();
+  s.players[0].commandZone = [{ name: "Atraxa" }];
+  const catalog = { Atraxa: { name: "Atraxa", card_types: ["Creature"], mana_cost: "{G}{W}{U}{B}", oracle_text: "" } };
+  const actions = A.listLegalActions(s, "user", ctx(catalog));
+  assert.ok(actions.some((a) => a.type === "castSpell" && a.source === "commandZone"));
+}
+
+// 14. parseCostSymbols no rompe con coste vacio ni con {} literal.
+{
+  const r = sandbox.window.MagicCardRules;
+  const parts = r.parseCostSymbols("");
+  assert.equal(parts.generic, 0);
+  assert.equal(parts.colored.length, 0);
+  assert.equal(parts.hasX, false);
+  assert.ok(r.canPayCost("WWWW", "", 0));
+}
+
 console.log("action-orchestrator ok");
