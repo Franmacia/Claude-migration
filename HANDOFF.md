@@ -165,12 +165,14 @@ Pendiente tecnico, por prioridad:
    `database/app-graph.json` + `tools/build-app-graph.js`. Fuente de verdad
    en repo. Vault puede espejar para navegacion personal de Fran.
 
-2. **M8 — Validacion de mana/costes (cerrar)**:
-   - Hecho: hybrid, Phyrexian, dual lands prompt single color (commits
-     ef9fcbd, 924, 55696b9).
-   - Pendiente: parser abierto de costes alternativos (kicker, additional,
-     X variable) + check aproximado pre-lanzamiento que avise si no llega.
-   - Reparto sugerido: Claude parser/heuristica; Codex UI prompt + log.
+2. **M8 — Validacion de mana/costes** — Claude bloque principal HECHO (commit a6047db):
+   - `MagicCardRules.parseCostSymbols/canPayCost/spendCost` centraliza parser.
+   - Phyrexian symbols (`{W/P}`) cuentan como color en `canPayCost`.
+   - `{X}` prompt al castear, valor guardado en stack entry (`xValue`).
+   - `detectAlternativeCosts(data)` devuelve kicker/flashback/buyback/overload/entwine/additional.
+   - **Codex pendiente:** UI para ofrecer costes alternativos detectados antes de lanzar
+     (mostrar lista, sumar al coste base si elige). Hook: `MagicCardRules.detectAlternativeCosts`.
+   - **Codex pendiente:** mostrar X en log de pila ("Lanza Fireball con X=3").
 
 3. **M7 — IA rival fina** (ya hay base):
    - Combat basico, draw, auto-pass OK.
