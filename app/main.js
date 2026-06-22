@@ -451,8 +451,6 @@
 
   function advancePhase() {
     state.game.priorityPassCount = 0;
-    // Vaciar pool al cambiar de fase
-    state.players.forEach((p) => { p.manaOpen = ""; });
     const next = window.MagicRulesEngine.nextPhase(state.game.phase, phases);
     if (next.wrapsTurn) {
       advanceTurn(next.name);
@@ -518,7 +516,7 @@
     state.game.priorityPassCount = 0;
     state.game.priorityPlayerId = state.game.activePlayerId;
     state.log.unshift({ time: stamp(), text: "Resuelve " + resolved.card + " -> " + finalDestination + "." });
-    if (window.MagicSpellResolver) {
+    if (window.MagicSpellResolver && finalDestination !== "battlefield") {
       window.MagicSpellResolver.applyEffects(resolved, data, {
         state: state,
         stamp: stamp,
@@ -624,7 +622,7 @@
     }
     const oracle = (data.oracle_text || "").toLowerCase();
     const dual = oracle.match(/add \{([wubrgc])\} or \{([wubrgc])\}/);
-    if (dual) return dual[1].toUpperCase() + dual[2].toUpperCase();
+    if (dual) return dual[1].toUpperCase(); // produces one color per tap; player picks visually
     const single = oracle.match(/add \{([wubrgc])\}/);
     if (single) return single[1].toUpperCase();
     if (/add one mana of any color/.test(oracle)) return "WUBRGC";
@@ -1525,13 +1523,26 @@
     },
     playFromHand(player, zone, index) {
       const name = player.hand[index];
-      const target = promptText("Objetivo o nota para " + name, "");
+      if (!name) return;
+      const data = hydrateCardData(name);
+      let shouldDeduct = false;
+      if (data.mana_cost) {
+        const canPay = checkManaCost(player, data.mana_cost);
+        if (!canPay) {
+          const proceed = window.confirm(name + " cuesta " + data.mana_cost + "\nPool actual: " + (player.manaOpen || "vacío") + "\nNo tienes suficiente mana. ¿Continuar de todas formas?");
+          if (!proceed) return;
+        } else {
+          shouldDeduct = true;
+        }
+      }
+      const target = promptText("Objetivo o nota para " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : ""), "");
       mutate(() => {
+        if (shouldDeduct) deductManaCost(player, data.mana_cost);
         player.hand.splice(index, 1);
         player.handCount = player.hand.length;
         pushToStack({ id: cryptoId(), controllerId: player.id, card: name, target: target || "" });
         registerSeen(name, player.name, "stack", "");
-        state.log.unshift({ time: stamp(), text: player.name + " lanza " + name + "." });
+        state.log.unshift({ time: stamp(), text: player.name + " lanza " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : "") + "." });
       });
     },
     handToBattlefield(player, zone, index) {

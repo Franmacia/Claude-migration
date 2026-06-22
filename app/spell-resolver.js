@@ -32,11 +32,11 @@
     // Each player draws N
     var eachDraw = oracle.match(/each player draws (\w+) card/);
     if (eachDraw) {
-      var n = w2n(eachDraw[1]);
-      state.players.forEach(function (p) { cmds.push({ type: "draw", player: p.id, count: n }); });
-    } else {
-      // You draw N cards (controller only)
-      var selfDraw = oracle.match(/(?:^|you )draw (\w+) cards?/) || oracle.match(/draw (\w+) cards?/);
+      var drawN = w2n(eachDraw[1]);
+      state.players.forEach(function (p) { cmds.push({ type: "draw", player: p.id, count: drawN }); });
+    } else if (!/target player draws|opponent draws/.test(oracle)) {
+      // Controller draws N — exclude "target player draws" / "opponent draws"
+      var selfDraw = oracle.match(/draw (\w+) cards?/);
       if (selfDraw) cmds.push({ type: "draw", player: controller.id, count: w2n(selfDraw[1]) });
     }
 
@@ -47,8 +47,8 @@
     // Each player gains N life
     var allGain = oracle.match(/each player gains (\d+) life/);
     if (allGain) {
-      var n = parseInt(allGain[1]);
-      state.players.forEach(function (p) { cmds.push({ type: "changeLife", player: p.id, amount: n }); });
+      var gainN = parseInt(allGain[1]);
+      state.players.forEach(function (p) { cmds.push({ type: "changeLife", player: p.id, amount: gainN }); });
     }
 
     // You lose N life
@@ -57,44 +57,43 @@
 
     // Damage to each opponent
     var eachDmg = oracle.match(/deals? (\d+) damage to each opponent/);
+    var eachAllDmg = oracle.match(/deals? (\d+) damage to each player/);
     if (eachDmg) {
-      var n = parseInt(eachDmg[1]);
+      var dmgEachN = parseInt(eachDmg[1]);
       state.players.forEach(function (p) {
-        if (p.id !== controller.id) cmds.push({ type: "changeLife", player: p.id, amount: -n });
+        if (p.id !== controller.id) cmds.push({ type: "changeLife", player: p.id, amount: -dmgEachN });
       });
-      cmds.push({ type: "log", text: data.name + " hace " + n + " de daño a cada oponente." });
-    } else if (oracle.match(/deals? (\d+) damage to each player/)) {
-      // Damage to each player
-      var n = parseInt(oracle.match(/deals? (\d+) damage to each player/)[1]);
-      state.players.forEach(function (p) { cmds.push({ type: "changeLife", player: p.id, amount: -n }); });
-      cmds.push({ type: "log", text: data.name + " hace " + n + " de daño a todos." });
+      cmds.push({ type: "log", text: data.name + " hace " + dmgEachN + " de daño a cada oponente." });
+    } else if (eachAllDmg) {
+      var dmgAllN = parseInt(eachAllDmg[1]);
+      state.players.forEach(function (p) { cmds.push({ type: "changeLife", player: p.id, amount: -dmgAllN }); });
+      cmds.push({ type: "log", text: data.name + " hace " + dmgAllN + " de daño a todos." });
     } else {
       // Damage to any target / target player or creature
       var dmg = oracle.match(/deals? (\d+) damage/);
       if (dmg) {
-        var amount = parseInt(dmg[1]);
+        var dmgAmount = parseInt(dmg[1]);
         var tid = resolveTargetPlayerId(target, state);
         if (tid) {
-          cmds.push({ type: "changeLife", player: tid, amount: -amount });
-          cmds.push({ type: "log", text: data.name + " hace " + amount + " de daño a " + tid + "." });
+          cmds.push({ type: "changeLife", player: tid, amount: -dmgAmount });
+          cmds.push({ type: "log", text: data.name + " hace " + dmgAmount + " de daño a " + tid + "." });
         } else {
-          // target might be a creature — just log it, move card manually or edit
-          cmds.push({ type: "log", text: data.name + " hace " + amount + " de daño a " + (target || "objetivo no declarado") + " (ajusta si es criatura)." });
+          cmds.push({ type: "log", text: data.name + " hace " + dmgAmount + " de daño a " + (target || "objetivo no declarado") + " (ajusta si es criatura)." });
         }
       }
     }
 
     // Destroy target permanent/creature
     if (/destroy target/.test(oracle) && !/destroys all/.test(oracle)) {
-      var victim = target || askUser(isUser, "¿Qué destruye " + data.name + "? (nombre carta)");
-      if (!victim && !isUser) victim = pickThreat(state, controller);
-      if (victim) {
-        var owner = findCardInBattlefields(victim, state);
-        if (owner) {
-          cmds.push({ type: "moveCard", player: owner.playerId, from: "battlefield", to: "graveyard", card: victim });
-          cmds.push({ type: "log", text: data.name + " destruye " + victim + "." });
+      var destroyVictim = target || askUser(isUser, "¿Qué destruye " + data.name + "? (nombre carta)");
+      if (!destroyVictim && !isUser) destroyVictim = pickThreat(state, controller);
+      if (destroyVictim) {
+        var destroyOwner = findCardInBattlefields(destroyVictim, state);
+        if (destroyOwner) {
+          cmds.push({ type: "moveCard", player: destroyOwner.playerId, from: "battlefield", to: "graveyard", card: destroyVictim });
+          cmds.push({ type: "log", text: data.name + " destruye " + destroyVictim + "." });
         } else {
-          cmds.push({ type: "log", text: data.name + ": no se encontró '" + victim + "' en el campo." });
+          cmds.push({ type: "log", text: data.name + ": no se encontró '" + destroyVictim + "' en el campo." });
         }
       }
     }
@@ -113,42 +112,42 @@
 
     // Exile target (can be in battlefield or graveyard)
     if (/exile target/.test(oracle)) {
-      var victim = target || askUser(isUser, "¿Qué exilia " + data.name + "? (nombre carta)");
-      if (!victim && !isUser) victim = pickThreat(state, controller);
-      if (victim) {
-        var owner = findCardInBattlefields(victim, state) || findCardInZone(victim, "graveyard", state);
-        if (owner) {
-          cmds.push({ type: "moveCard", player: owner.playerId, from: owner.zone, to: "exile", card: victim });
-          cmds.push({ type: "log", text: data.name + " exilia " + victim + "." });
+      var exileVictim = target || askUser(isUser, "¿Qué exilia " + data.name + "? (nombre carta)");
+      if (!exileVictim && !isUser) exileVictim = pickThreat(state, controller);
+      if (exileVictim) {
+        var exileOwner = findCardInBattlefields(exileVictim, state) || findCardInZone(exileVictim, "graveyard", state);
+        if (exileOwner) {
+          cmds.push({ type: "moveCard", player: exileOwner.playerId, from: exileOwner.zone, to: "exile", card: exileVictim });
+          cmds.push({ type: "log", text: data.name + " exilia " + exileVictim + "." });
         } else {
-          cmds.push({ type: "log", text: data.name + ": no se encontró '" + victim + "'." });
+          cmds.push({ type: "log", text: data.name + ": no se encontró '" + exileVictim + "'." });
         }
       }
     }
 
     // Return target permanent to owner's hand (bounce)
     if (/return target.+to its owner.?s hand/.test(oracle) || /return target.+to your hand/.test(oracle)) {
-      var victim = target || askUser(isUser, "¿Qué devuelve a la mano " + data.name + "? (nombre carta)");
-      if (!victim && !isUser) victim = pickThreat(state, controller);
-      if (victim) {
-        var owner = findCardInBattlefields(victim, state);
-        if (owner) {
-          cmds.push({ type: "moveCard", player: owner.playerId, from: "battlefield", to: "hand", card: victim });
-          cmds.push({ type: "log", text: data.name + " devuelve " + victim + " a la mano." });
+      var bounceVictim = target || askUser(isUser, "¿Qué devuelve a la mano " + data.name + "? (nombre carta)");
+      if (!bounceVictim && !isUser) bounceVictim = pickThreat(state, controller);
+      if (bounceVictim) {
+        var bounceOwner = findCardInBattlefields(bounceVictim, state);
+        if (bounceOwner) {
+          cmds.push({ type: "moveCard", player: bounceOwner.playerId, from: "battlefield", to: "hand", card: bounceVictim });
+          cmds.push({ type: "log", text: data.name + " devuelve " + bounceVictim + " a la mano." });
         }
       }
     }
 
-    // Return card from graveyard to battlefield or hand
+    // Return card from graveyard to battlefield (reanimate)
     var reanimateMatch = oracle.match(/return target .+ from (?:your|a|its owner.?s) graveyard to the battlefield/);
     if (reanimateMatch) {
-      var victim = target || askUser(isUser, "¿Qué reanima " + data.name + "? (nombre carta del cementerio)");
-      if (!victim && !isUser) victim = pickFromGraveyard(state, controller);
-      if (victim) {
-        var owner = findCardInZone(victim, "graveyard", state);
-        if (owner) {
-          cmds.push({ type: "moveCard", player: owner.playerId, from: "graveyard", to: "battlefield", card: victim });
-          cmds.push({ type: "log", text: data.name + " reanima " + victim + " desde el cementerio." });
+      var reanimVictim = target || askUser(isUser, "¿Qué reanima " + data.name + "? (nombre carta del cementerio)");
+      if (!reanimVictim && !isUser) reanimVictim = pickFromGraveyard(state, controller);
+      if (reanimVictim) {
+        var reanimOwner = findCardInZone(reanimVictim, "graveyard", state);
+        if (reanimOwner) {
+          cmds.push({ type: "moveCard", player: reanimOwner.playerId, from: "graveyard", to: "battlefield", card: reanimVictim });
+          cmds.push({ type: "log", text: data.name + " reanima " + reanimVictim + " desde el cementerio." });
         }
       }
     }
@@ -156,34 +155,34 @@
     // Create N X/X token(s)
     var tokM = oracle.match(/create (?:(?:a |an )|(\d+) )?([^.]+?) tokens?/);
     if (tokM) {
-      var count = tokM[1] ? parseInt(tokM[1]) : 1;
-      var desc = tokM[2].trim();
-      for (var i = 0; i < count; i++) {
-        cmds.push({ type: "addCard", player: controller.id, zone: "battlefield", card: "Token (" + desc + ")" });
+      var tokCount = tokM[1] ? parseInt(tokM[1]) : 1;
+      var tokDesc = tokM[2].trim();
+      for (var i = 0; i < tokCount; i++) {
+        cmds.push({ type: "addCard", player: controller.id, zone: "battlefield", card: "Token (" + tokDesc + ")" });
       }
-      cmds.push({ type: "log", text: data.name + " crea " + count + " token" + (count > 1 ? "s" : "") + ": " + desc + "." });
+      cmds.push({ type: "log", text: data.name + " crea " + tokCount + " token" + (tokCount > 1 ? "s" : "") + ": " + tokDesc + "." });
     }
 
     // Put +1/+1 counters
     var ctrM = oracle.match(/put (?:a |an |(\d+) )?\+1\/\+1 counters? on/);
     if (ctrM) {
-      var n = ctrM[1] ? parseInt(ctrM[1]) : 1;
-      var tgt = target || askUser(isUser, "¿En qué criatura pone contadores " + data.name + "? (nombre carta)");
-      if (tgt) {
-        var owner = findCardInBattlefields(tgt, state);
-        if (owner) cmds.push({ type: "addCounter", player: owner.playerId, zone: "battlefield", card: tgt, count: n, counterType: "+1/+1" });
+      var ctrN = ctrM[1] ? parseInt(ctrM[1]) : 1;
+      var ctrTarget = target || askUser(isUser, "¿En qué criatura pone contadores " + data.name + "? (nombre carta)");
+      if (ctrTarget) {
+        var ctrOwner = findCardInBattlefields(ctrTarget, state);
+        if (ctrOwner) cmds.push({ type: "addCounter", player: ctrOwner.playerId, zone: "battlefield", card: ctrTarget, count: ctrN, counterType: "+1/+1" });
       }
     }
 
     // Discard N cards
     var discardM = oracle.match(/discard (\w+) cards?/);
     if (discardM && /you discard|target player discards/.test(oracle)) {
-      var n = w2n(discardM[1]);
-      var who = /target player/.test(oracle) ? resolveTargetPlayerId(target, state) || controller.id : controller.id;
-      for (var d = 0; d < n; d++) {
-        var cardName = askUser(who === "user", "¿Qué carta descarta " + playerName(who, state) + "? (carta " + (d + 1) + "/" + n + ")");
-        if (cardName) {
-          cmds.push({ type: "moveCard", player: who, from: "hand", to: "graveyard", card: cardName });
+      var discardN = w2n(discardM[1]);
+      var discardWho = /target player/.test(oracle) ? resolveTargetPlayerId(target, state) || controller.id : controller.id;
+      for (var d = 0; d < discardN; d++) {
+        var discardCard = askUser(discardWho === "user", "¿Qué carta descarta " + playerName(discardWho, state) + "? (carta " + (d + 1) + "/" + discardN + ")");
+        if (discardCard) {
+          cmds.push({ type: "moveCard", player: discardWho, from: "hand", to: "graveyard", card: discardCard });
         }
       }
     }
@@ -191,8 +190,8 @@
     // Mill N
     var millM = oracle.match(/mill (\w+)/);
     if (millM) {
-      var n = w2n(millM[1]);
-      cmds.push({ type: "log", text: data.name + ": " + n + " carta" + (n > 1 ? "s" : "") + " del tope de la biblioteca al cementerio (actualiza manualmente si es necesario)." });
+      var millN = w2n(millM[1]);
+      cmds.push({ type: "log", text: data.name + ": " + millN + " carta" + (millN > 1 ? "s" : "") + " del tope de la biblioteca al cementerio (actualiza manualmente si es necesario)." });
     }
 
     return cmds;
@@ -267,9 +266,10 @@
   }
 
   function pickFromGraveyard(state, controller) {
-    for (var i = 0; i < state.players.length; i++) {
-      var p = state.players[i];
-      var cards = (p.graveyard || []).filter(function (c) { return c.name; });
+    // Prefer controller's own graveyard, then opponents'
+    var ordered = [controller].concat(state.players.filter(function (p) { return p.id !== controller.id; }));
+    for (var i = 0; i < ordered.length; i++) {
+      var cards = (ordered[i].graveyard || []).filter(function (c) { return c.name; });
       if (cards.length) return cards[cards.length - 1].name;
     }
     return null;
