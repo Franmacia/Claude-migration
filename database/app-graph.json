@@ -1,8 +1,9 @@
 {
-  "version": 1,
-  "generated_at": "2026-06-22T18:14:18.297Z",
+  "version": 2,
+  "generated_at": "2026-06-22T18:38:04.692Z",
   "source": "tools/build-app-graph.js",
   "purpose": "Token-light architecture graph for Codex/Claude orchestration.",
+  "notes": "modules[].depends_on/uses_symbols/exports auto-detectados via window.Magic* en el codigo. role/open_when son spec manual. depends_on refleja enlace REAL en runtime, no dependencias conceptuales.",
   "modules": [
     {
       "id": "main",
@@ -15,18 +16,34 @@
         "pegamento entre modulos"
       ],
       "depends_on": [
-        "state-core",
-        "card-database",
-        "card-ui",
-        "deck-engine",
-        "rules-engine",
-        "command-engine",
-        "card-analyzer",
-        "library-search",
-        "ai-style-prototype",
         "ai-rival",
-        "spell-resolver"
-      ]
+        "ai-style-prototype",
+        "card-analyzer",
+        "card-database",
+        "card-rules",
+        "card-ui",
+        "command-engine",
+        "deck-engine",
+        "library-search",
+        "rules-engine",
+        "spell-resolver",
+        "state-core"
+      ],
+      "uses_symbols": [
+        "MagicAiRival",
+        "MagicAiStylePrototype",
+        "MagicCardAnalyzer",
+        "MagicCardDatabase",
+        "MagicCardRules",
+        "MagicCardUi",
+        "MagicCommandEngine",
+        "MagicDeckEngine",
+        "MagicLibrarySearch",
+        "MagicRulesEngine",
+        "MagicSpellResolver",
+        "MagicStateCore"
+      ],
+      "exports": []
     },
     {
       "id": "rules-engine",
@@ -39,8 +56,13 @@
         "destino de resolucion"
       ],
       "depends_on": [
-        "card-rules",
-        "card-database"
+        "card-rules"
+      ],
+      "uses_symbols": [
+        "MagicCardRules"
+      ],
+      "exports": [
+        "MagicRulesEngine"
       ]
     },
     {
@@ -52,7 +74,11 @@
         "movimientos por zonas",
         "validacion antes de mutar"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "uses_symbols": [],
+      "exports": [
+        "MagicCommandEngine"
+      ]
     },
     {
       "id": "card-analyzer",
@@ -63,8 +89,10 @@
         "regex de oracle_text",
         "acciones por texto de carta"
       ],
-      "depends_on": [
-        "card-database"
+      "depends_on": [],
+      "uses_symbols": [],
+      "exports": [
+        "MagicCardAnalyzer"
       ]
     },
     {
@@ -78,8 +106,13 @@
         "filtros de biblioteca"
       ],
       "depends_on": [
-        "card-rules",
-        "card-database"
+        "card-rules"
+      ],
+      "uses_symbols": [
+        "MagicCardRules"
+      ],
+      "exports": [
+        "MagicLibrarySearch"
       ]
     },
     {
@@ -91,8 +124,10 @@
         "counterspell",
         "damage/destroy/exile/tokens"
       ],
-      "depends_on": [
-        "command-engine"
+      "depends_on": [],
+      "uses_symbols": [],
+      "exports": [
+        "MagicSpellResolver"
       ]
     },
     {
@@ -105,9 +140,10 @@
         "perfil rival",
         "prompt IA"
       ],
-      "depends_on": [
-        "rules-engine",
-        "command-engine"
+      "depends_on": [],
+      "uses_symbols": [],
+      "exports": [
+        "MagicAiStylePrototype"
       ]
     },
     {
@@ -119,8 +155,10 @@
         "combate rival",
         "robo rival"
       ],
-      "depends_on": [
-        "command-engine"
+      "depends_on": [],
+      "uses_symbols": [],
+      "exports": [
+        "MagicAiRival"
       ]
     },
     {
@@ -131,7 +169,11 @@
         "carga de estado viejo",
         "forma de player/state"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "uses_symbols": [],
+      "exports": [
+        "MagicStateCore"
+      ]
     },
     {
       "id": "deck-engine",
@@ -143,7 +185,11 @@
         "biblioteca",
         "robo"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "uses_symbols": [],
+      "exports": [
+        "MagicDeckEngine"
+      ]
     },
     {
       "id": "card-database",
@@ -154,18 +200,28 @@
         "catalogo local",
         "normalizacion carta"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "uses_symbols": [],
+      "exports": [
+        "MagicCardDatabase"
+      ]
     },
     {
       "id": "card-rules",
       "file": "app/card-rules.js",
-      "role": "helpers compartidos de reglas de carta",
+      "role": "helpers compartidos de reglas + parser de costes de mana",
       "open_when": [
         "isPermanent",
         "manaValue",
-        "helpers de carta"
+        "parseCostSymbols",
+        "canPayCost",
+        "detectAlternativeCosts"
       ],
-      "depends_on": []
+      "depends_on": [],
+      "uses_symbols": [],
+      "exports": [
+        "MagicCardRules"
+      ]
     },
     {
       "id": "card-ui",
@@ -176,8 +232,10 @@
         "detalle hover",
         "zona visual"
       ],
-      "depends_on": [
-        "card-database"
+      "depends_on": [],
+      "uses_symbols": [],
+      "exports": [
+        "MagicCardUi"
       ]
     }
   ],
@@ -229,6 +287,19 @@
       ],
       "purpose": "Separar vista publica y privada del actor.",
       "next": "Crear adapters publicTableView y actorPrivateView."
+    },
+    {
+      "id": "mana-cost-seam",
+      "status": "use-now",
+      "interface": "MagicCardRules.{parseCostSymbols,canPayCost,spendCost,detectAlternativeCosts}",
+      "modules": [
+        "card-rules",
+        "main",
+        "ai-rival",
+        "spell-resolver"
+      ],
+      "purpose": "Parser unico de costes; antes habia duplicidad en main.js.",
+      "next": "Que ai-rival valide canPayCost antes de proponer cast."
     }
   ],
   "loading_order": {
@@ -260,6 +331,10 @@
         "app/library-search.js",
         "context/library-search.md"
       ],
+      "mana": [
+        "app/card-rules.js",
+        "app/main.js"
+      ],
       "state": [
         "app/state-core.js",
         "work/tabletop-state.json"
@@ -271,6 +346,9 @@
       "claude-pack/",
       "database/cards.json"
     ]
+  },
+  "drift": {
+    "orphan_symbols": []
   },
   "top_recommendation": "Create app/action-orchestrator.js so agents choose from legal action ids instead of reasoning from raw state."
 }
