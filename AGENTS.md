@@ -3,9 +3,12 @@
 ## Arranque eficiente
 
 - Leer primero `HANDOFF.md`.
-- Si falta detalle, leer `context/README.md` y despues solo el bloque necesario.
+- Si el estado de hitos o decisiones no esta claro, leer el vault de Fran:
+  - `C:\Users\fmaciaal\OneDrive - NTT DATA EMEAL\Documentos\Fran Vault\1 Projects\Tabletop Magic.md` — hitos, modulos, decisiones.
+  - `C:\Users\fmaciaal\OneDrive - NTT DATA EMEAL\Documentos\Fran Vault\AI\projects\TableTop Magic - Agent Graph.md` — grafo, seams, loading order.
+- Si falta detalle tecnico, leer `context/README.md` y despues solo el bloque necesario.
 - No leer `PROJECT_CONTEXT.md` por defecto: es legado/respaldo.
-- No leer hilos anteriores salvo que `HANDOFF.md`, `context/README.md` y los archivos locales no basten.
+- No leer hilos anteriores salvo que los archivos locales no basten.
 - Responder en espanol y ahorrar tokens.
 - Leer solo los modulos necesarios para la tarea concreta.
 
@@ -47,6 +50,15 @@ EXITO: condicion verificable de que funciona
 
 Si la spec revela ambiguedad, resolver con el usuario antes de continuar.
 Features triviales (bugfix puntual, texto, estilo) → sin spec, directo al codigo.
+
+## Al terminar la sesion
+
+1. Actualizar `HANDOFF.md` con estado real y proximos pasos.
+2. Sincronizar vault — editar estas notas:
+   - `Fran Vault/1 Projects/Tabletop Magic.md`: marcar hitos `[x]`, actualizar tabla de modulos, registrar decisiones.
+   - `Fran Vault/AI/projects/TableTop Magic - Agent Graph.md`: actualizar "Estado real" con fecha.
+   - `Fran Vault/AI/AI Handoffs.md`: actualizar pendientes transferibles.
+3. Decisiones arquitectonicas estables → tambien en `Fran Vault/AI/AI Decisions.md`.
 
 ## App TableTop Magic
 

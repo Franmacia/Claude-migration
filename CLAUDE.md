@@ -4,10 +4,13 @@
 
 ## Arranque eficiente
 
-1. Leer **`HANDOFF.md`** primero.
-2. Si falta detalle: `context/README.md` (índice) → solo el bloque necesario.
-3. **No** leer `PROJECT_CONTEXT.md`: legado/respaldo.
-4. Responder en **español**.
+1. Leer **`HANDOFF.md`** primero — estado real y próximos pasos.
+2. Si el estado de hitos/decisiones no está claro, leer el vault:
+   - `C:\Users\fmaciaal\OneDrive - NTT DATA EMEAL\Documentos\Fran Vault\1 Projects\Tabletop Magic.md` — hitos, módulos, decisiones arquitectónicas.
+   - `C:\Users\fmaciaal\OneDrive - NTT DATA EMEAL\Documentos\Fran Vault\AI\projects\TableTop Magic - Agent Graph.md` — grafo de módulos, seams, loading order.
+3. Si falta detalle técnico: `context/README.md` (índice) → solo el bloque necesario.
+4. **No** leer `PROJECT_CONTEXT.md`: legado/respaldo.
+5. Responder en **español**.
 
 ## Commands
 
@@ -76,7 +79,12 @@ Features triviales (bugfix puntual, texto, estilo) → directo al código.
 
 ## Al terminar la sesión
 
-- Actualizar `HANDOFF.md` con estado y próximos pasos.
+1. Actualizar `HANDOFF.md` con estado real y próximos pasos.
+2. Sincronizar vault — editar estas notas para que reflejen el estado actual:
+   - **`Fran Vault/1 Projects/Tabletop Magic.md`**: marcar hitos completados `[x]`, mover ítems de Pendiente a Hecho, añadir módulos nuevos a la tabla de arquitectura, registrar decisiones nuevas.
+   - **`Fran Vault/AI/projects/TableTop Magic - Agent Graph.md`**: actualizar "Estado real" con fecha y cambios del día.
+   - **`Fran Vault/AI/AI Handoffs.md`**: actualizar pendientes transferibles entre agentes.
+3. Si hay decisión arquitectónica estable, añadirla también a `Fran Vault/AI/AI Decisions.md`.
 
 ## graphify
 
