@@ -10,6 +10,7 @@ Esta carpeta guarda memoria reutilizable entre partidas.
 - `cards-seen.json`: registro estructurado de cartas que han aparecido, se han revelado o el usuario ha pedido.
 - `cards-seen.md`: vista humana rapida de cartas vistas con enlaces.
 - `table-history.json`: historial de mesas, seeds, resultados y notas.
+- `app-graph.json`: grafo estructural ligero para que Codex/Claude sepan que leer y que seams existen.
 
 ## Reglas de uso
 
@@ -18,6 +19,7 @@ Esta carpeta guarda memoria reutilizable entre partidas.
 - Los mazos completos viven en `decks/`; `decks.json` solo indexa, clasifica y verifica.
 - Las imagenes viven en `assets/card-images/` y deben estar cacheadas localmente.
 - La app de trabajo no descarga imagenes ni consulta APIs externas.
+- La orquestacion IA no depende del Vault de Obsidian: la fuente de verdad del grafo vive en `database/app-graph.json` y se regenera con `node tools/build-app-graph.js`.
 - No anadir cartas inventadas a un mazo. Si una carta no esta en la decklist cerrada, no existe para esa partida.
 - Si se cambia una decklist, actualizar `decks.json` y registrar el cambio en `work/transcript.md`.
 

@@ -126,7 +126,42 @@ Pendiente tecnico, por prioridad:
 
 ### Proximas tareas (por prioridad, para Codex)
 
-1. **Prototipo F4 (IA imita estilo) en la app JS actual** — antes de montar infra Spring.
+0. **M6 — Prioridad/pila automatica** (EN CURSO, reparto Claude+Codex).
+
+   Spec:
+   - PROBLEMA: `passPriority` resuelve pila si "todos pasan" pero no hay
+     contador de pases por ventana ni reset al anadir objeto a pila.
+   - LIMITE: sin split-second; sin habilidades activadas en respuesta IA;
+     solo prioridad turn-based + resolucion top-of-stack.
+   - FICHEROS: `app/rules-engine.js`, `app/command-engine.js`, `app/main.js`.
+   - EDGE CASES:
+     - Anadir a pila resetea pases a 0 y prioridad vuelve al lanzador.
+     - Pila vacia + todos pasan -> avanzar fase.
+     - Rival en prioridad sin accion legal -> auto-pass via `ai-rival`.
+   - EXITO: lanzar hechizo -> ronda de pases -> resolver -> siguiente
+     ventana, sin click manual salvo respuesta real.
+
+   Reparto:
+   - **Claude (yo):** state machine de prioridad en `rules-engine.js`
+     (contador de pases, reset al push de pila, hook de resolucion) +
+     integracion con `spell-resolver` para disparar `applyEffects` al
+     resolver top-of-stack.
+   - **Codex:** en `command-engine.js` anadir comandos `pass`,
+     `respond`, `holdPriority` (o equivalentes); boton "Pasar prioridad"
+     en `main.js` (reusar controles existentes, no anadir si encaja);
+     log de ventana actual en panel de log; auto-pass del rival via
+     heuristica existente de `ai-rival` cuando no haya accion legal.
+
+   Orden sugerido: Claude commitea state machine + hook primero;
+   Codex enchufa comandos y UI sobre esa base. Coordinar via HANDOFF.
+
+1. **Grafo de orquestacion (Codex en curso)** — DECISION: vive en el repo,
+   NO en el vault. El vault es local de Fran y no se distribuye.
+   - Mover generador y artefacto a `tools/` + `database/app-graph.json`
+     (o reusar `database/card-engine-index.json` que esta vacio).
+   - Vault puede leer/espejar el grafo, pero la fuente de verdad es el repo.
+
+2. **Prototipo F4 (IA imita estilo) en la app JS actual** — antes de montar infra Spring.
    - Serializar `tabletop-state.json` como contexto para Claude API.
    - Prompt: "Juega como [rival] con este estilo conocido. Estado actual: {...}. Devuelve accion JSON."
    - Valida viabilidad antes de invertir en backend nuevo.
@@ -134,8 +169,6 @@ Pendiente tecnico, por prioridad:
    - `app/command-engine.js` acepta respuestas JSON con wrapper/fence markdown, texto alrededor, comando unico, alias `pass`/`enginePassPriority` y aplica `commands`.
    - Guardarrail: el prompt manual prohibe mover cartas desde mano/biblioteca; `moveCard` exige `card` o `index`.
    - Limitacion consciente: prompt manual oculta manos; backend Spring futuro podra enviar mano privada del actor a Claude sin exponer API key en navegador.
-2. **M6 — Prioridad/pila automatica** (`rules-engine.js`): contar pases, resolver pila
-   cuando todos pasen, reset prioridad. (Modal/carrusel no necesario, es logica pura.)
 3. **M5 — Filtros complejos en busqueda de biblioteca** (`library-search.js`):
    - Chaos Warp completo: shuffle permanente + reveal top + poner en campo.
    - Filtros "mana value >= N lands", "different names", "up to X".
