@@ -16,6 +16,7 @@
     "addStack",
     "resolveStack",
     "counterStack",
+    "combatDamage",
     "moveCard",
     "addCard",
     "tap",
@@ -218,6 +219,16 @@
       }
       state.game.priorityPassCount = 0;
       state.log.unshift({ time: context.stamp(), text: "Contrarrestado: " + countered.card + "." });
+      return true;
+    }
+    if (type === "combatDamage") {
+      if (!player) throw new Error("combatDamage necesita player.");
+      const amount = Number(command.amount || 0);
+      player.life -= amount;
+      state.log.unshift({
+        time: context.stamp(),
+        text: player.name + " recibe " + amount + " de da\u00f1o de combate" + (command.source ? " de " + command.source : "") + "."
+      });
       return true;
     }
     if (type === "moveCard") {

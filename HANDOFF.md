@@ -110,7 +110,7 @@ Pendiente tecnico, por prioridad:
      call sites usan window.MagicCardRules.*
    - Bug corregido: tierras que resolvian desde la pila van ahora al campo de batalla.
 
-3. ~~Efectos de hechizos~~ HECHO (commit ab9f6c1):
+3. ~~Efectos de hechizos~~ HECHO (commit 5f9829d — incluye hardening Codex + var-redecl fixes):
    - `app/spell-resolver.js`: nuevo módulo MagicSpellResolver.
    - `resolveTopStackAuto` llama a `applyEffects` tras mover la carta.
    - Produccion local: sin llamadas Anthropic automaticas desde navegador; backend futuro hara IA segura.
@@ -120,7 +120,9 @@ Pendiente tecnico, por prioridad:
 4. Hacer que `rules-engine` use `cardEngineIndex`. BLOQUEADO: el indice esta vacio
    hasta que el usuario exporte/guarde (database/card-engine-index.json = {}).
 5. Mejorar acciones de rivales sin revelar info oculta.
+   - Codex: Draw rival respeta `turnDrawnKey`; Combat rival gira criaturas, aplica dano basico, y suma dano de comandante.
 6. Validar mana/costes (M8 — bloque 2 pendiente).
+   - Codex: tierras con varias opciones preguntan un solo color; targets de hechizos/habilidades muestran opciones numeradas cuando se pueden inferir.
 
 ### Proximas tareas (por prioridad, para Codex)
 

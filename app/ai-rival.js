@@ -25,7 +25,7 @@
       return cmds;
     }
 
-    if (phase === "Draw" && isActive) {
+    if (phase === "Draw" && isActive && state.game.turnDrawnKey !== drawTurnKey(state, actor)) {
       return [
         { type: "draw", player: actor.id, count: 1 },
         { type: "passPriority" }
@@ -40,12 +40,24 @@
         return types.includes("Creature");
       });
       if (attackers.length) {
+        var defender = chooseDefender(state, actor);
+        var damage = attackers.reduce(function (sum, c) {
+          return sum + parsePower(hydrate(c.name || c).power);
+        }, 0);
         var tapCmds = attackers.map(function (c) {
           return { type: "tap", player: actor.id, zone: "battlefield", card: c.name };
         });
-        return [
-          { type: "log", text: actor.name + " ataca con: " + attackers.map(function (c) { return c.name; }).join(", ") + "." }
-        ].concat(tapCmds).concat([{ type: "passPriority" }]);
+        var cmds = tapCmds;
+        if (defender && damage > 0) {
+          cmds = cmds.concat([{ type: "combatDamage", player: defender.id, amount: damage, source: actor.name }]);
+          attackers.forEach(function (c) {
+            if (actor.commander && sameName(c.name, actor.commander)) {
+              cmds.push({ type: "addCommanderDamage", target: defender.id, source: c.name, amount: parsePower(hydrate(c.name || c).power) });
+            }
+          });
+        }
+        cmds.push({ type: "passPriority" });
+        return cmds;
       }
     }
 
@@ -54,6 +66,25 @@
 
   function findPlayer(state, id) {
     return (state.players || []).find(function (p) { return p.id === id; }) || null;
+  }
+
+  function chooseDefender(state, actor) {
+    return (state.players || [])
+      .filter(function (p) { return p.id !== actor.id; })
+      .sort(function (a, b) { return Number(a.life || 0) - Number(b.life || 0); })[0] || null;
+  }
+
+  function parsePower(value) {
+    var parsed = parseInt(value, 10);
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function drawTurnKey(state, actor) {
+    return String(state.game.turn || 0) + "::" + actor.id;
+  }
+
+  function sameName(a, b) {
+    return String(a || "").toLowerCase() === String(b || "").toLowerCase();
   }
 
   window.MagicAiRival = {

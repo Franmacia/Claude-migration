@@ -22,6 +22,46 @@ async function run() {
   }
 
   {
+    const sandbox = { window: {} };
+    vm.runInNewContext(source, sandbox, { filename: "ai-rival.js" });
+    const state = {
+      game: { turn: 3, phase: "Draw", activePlayerId: "opponent_a", priorityPlayerId: "opponent_a", turnDrawnKey: "3::opponent_a" },
+      players: [
+        { id: "opponent_a", name: "Rival A", hand: [], handCount: 0, library: ["Forest"], battlefield: [] }
+      ]
+    };
+
+    const commands = await sandbox.window.MagicAiRival.decide(state, {});
+    assert.deepEqual(commands, [{ type: "passPriority" }]);
+  }
+
+  {
+    const sandbox = { window: {} };
+    vm.runInNewContext(source, sandbox, { filename: "ai-rival.js" });
+    const state = {
+      game: { phase: "Combat", activePlayerId: "opponent_a", priorityPlayerId: "opponent_a" },
+      players: [
+        { id: "user", name: "Fran", life: 12, battlefield: [] },
+        { id: "opponent_a", name: "Rival A", life: 20, commander: "Dragon Boss", battlefield: [{ name: "Dragon Boss" }, { name: "Goblin" }] },
+        { id: "opponent_b", name: "Rival B", life: 30, battlefield: [] }
+      ]
+    };
+    const hydrateCardData = (name) => ({
+      name,
+      card_types: ["Creature"],
+      power: name === "Dragon Boss" ? "4" : "2"
+    });
+
+    const commands = await sandbox.window.MagicAiRival.decide(state, { hydrateCardData });
+    assert.deepEqual(commands.slice(0, 2), [
+      { type: "tap", player: "opponent_a", zone: "battlefield", card: "Dragon Boss" },
+      { type: "tap", player: "opponent_a", zone: "battlefield", card: "Goblin" }
+    ]);
+    assert.deepEqual(commands[2], { type: "combatDamage", player: "user", amount: 6, source: "Rival A" });
+    assert.deepEqual(commands[3], { type: "addCommanderDamage", target: "user", source: "Dragon Boss", amount: 4 });
+  }
+
+  {
     let fetchCalls = 0;
     const sandbox = {
       localStorage: { getItem: () => "secret-key" },

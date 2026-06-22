@@ -86,4 +86,17 @@ assert.equal(counterState.game.stack.length, 1);
 assert.equal(counterState.game.stack[0].card, "Counterspell");
 assert.deepEqual(counterState.players[1].graveyard, [{ name: "Cultivate" }]);
 
+const combatState = {
+  game: {},
+  players: [
+    { id: "user", name: "Fran", life: 18, hand: [], handCount: 0, library: [], libraryCount: 0, battlefield: [], graveyard: [], exile: [], commandZone: [] },
+    { id: "opponent_a", name: "Rival A", life: 30, hand: [], handCount: 0, library: [], libraryCount: 0, battlefield: [], graveyard: [], exile: [], commandZone: [] }
+  ],
+  log: []
+};
+const combatContext = Object.assign({}, context, { state: combatState });
+sandbox.window.MagicCommandEngine.applyCodexCommands("{\"commands\":[{\"type\":\"combatDamage\",\"player\":\"Fran\",\"amount\":6,\"source\":\"Rival A\"}]}", combatContext);
+assert.equal(combatState.players[0].life, 12);
+assert.match(combatState.log[1].text, /6 de daño de combate/);
+
 console.log("command-engine ok");
