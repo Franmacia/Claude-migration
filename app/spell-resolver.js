@@ -3,7 +3,7 @@
 
   // Called from resolveTopStackAuto after the card has moved to its destination zone.
   // Handles non-permanent spell effects (draw, damage, destroy, exile, tokens, etc.)
-  // ctx = { state, stamp, applyCommands(cmdsArray), mutateApply(cmdsArray) }
+  // ctx = { state, stamp, hydrateCardData(name), applyCommands(cmdsArray), mutateApply(cmdsArray) }
   function applyEffects(resolved, data, ctx) {
     var types = data.card_types || [];
     if (isPermanent(types)) return;
@@ -12,13 +12,13 @@
     var controller = findPlayer(resolved.controllerId, ctx.state);
     if (!controller) return;
 
-    var cmds = buildHeuristicCmds(resolved, data, oracle, controller, ctx.state);
+    var cmds = buildHeuristicCmds(resolved, data, oracle, controller, ctx.state, ctx);
     if (cmds.length) ctx.applyCommands(cmds);
   }
 
   // ── Heuristic ─────────────────────────────────────────────────────────────────
 
-  function buildHeuristicCmds(resolved, data, oracle, controller, state) {
+  function buildHeuristicCmds(resolved, data, oracle, controller, state, ctx) {
     var cmds = [];
     var target = (resolved.target || "").trim();
     var isUser = controller.id === "user";
@@ -102,7 +102,7 @@
     if (/destroy all creatures/.test(oracle)) {
       state.players.forEach(function (p) {
         (p.battlefield || []).slice().forEach(function (c) {
-          if (isCreatureCard(c)) {
+          if (isCreatureCard(c, ctx)) {
             cmds.push({ type: "moveCard", player: p.id, from: "battlefield", to: "graveyard", card: c.name });
           }
         });
@@ -205,10 +205,14 @@
     });
   }
 
-  function isCreatureCard(c) {
+  function isCreatureCard(c, ctx) {
     if (!c) return false;
     if (c.card_types && c.card_types.includes("Creature")) return true;
     if (c.type_line && /\bCreature\b/i.test(c.type_line)) return true;
+    if (ctx && typeof ctx.hydrateCardData === "function") {
+      var data = ctx.hydrateCardData(c.name || c);
+      return Boolean(data && data.card_types && data.card_types.includes("Creature"));
+    }
     return false;
   }
 

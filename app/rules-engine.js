@@ -69,6 +69,8 @@
       }
     }
 
+    const passCount = state.game.priorityPassCount || 0;
+    const passTotal = state.players.length;
     return {
       title: state.game.status === "in_progress" ? "Motor de juego activo" : "Motor listo",
       summary: buildSummary(state, active, priority, stackTop),
@@ -77,6 +79,9 @@
       phase,
       nextPhase: next.name,
       stackText: stackTop ? stackTop.card + " (" + (playerById(state, stackTop.controllerId) || {}).name + ")" : "Pila vacia",
+      windowText: state.game.status === "in_progress"
+        ? "Pases " + passCount + "/" + passTotal + (stackTop ? " (responde a pila)" : " (avanza fase si todos pasan)")
+        : "—",
       actions,
       notes
     };

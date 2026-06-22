@@ -28,9 +28,44 @@
     return total;
   }
 
+  function hasManaAbility(cardData) {
+    const oracle = String((cardData && cardData.oracle_text) || "").toLowerCase();
+    return /\badd\b/.test(oracle) && !/\btarget\b/.test(oracle);
+  }
+
+  function manaProduction(cardData, chooseColor) {
+    if (!cardData) return null;
+    const basicMap = { Forest: "G", Island: "U", Mountain: "R", Plains: "W", Swamp: "B" };
+    const basicColors = (cardData.subtypes || []).map((subtype) => basicMap[subtype]).filter(Boolean);
+    if ((cardData.card_types || []).includes("Land")) {
+      if (basicColors.length > 1) return chooseManaColor(basicColors, cardData.name, chooseColor);
+      if (basicColors.length === 1) return basicColors[0];
+    }
+
+    const oracle = String(cardData.oracle_text || "");
+    const lower = oracle.toLowerCase();
+    if (!hasManaAbility(cardData)) return null;
+
+    const dual = lower.match(/add \{([wubrgc])\} or \{([wubrgc])\}/);
+    if (dual) return chooseManaColor([dual[1].toUpperCase(), dual[2].toUpperCase()], cardData.name, chooseColor);
+    if (/add one mana of any color/.test(lower)) return chooseManaColor(["W", "U", "B", "R", "G"], cardData.name, chooseColor);
+
+    const addSymbols = oracle.match(/add ((?:\{[WUBRGC]\})+)/i);
+    if (addSymbols) return (addSymbols[1].match(/\{[WUBRGC]\}/gi) || []).map((symbol) => symbol.replace(/[{}]/g, "").toUpperCase()).join("");
+    return null;
+  }
+
+  function chooseManaColor(options, sourceName, chooseColor) {
+    if (typeof chooseColor !== "function") return options[0] || null;
+    const choice = String(chooseColor(options, sourceName) || "").toUpperCase();
+    return options.includes(choice) ? choice : options[0] || null;
+  }
+
   window.MagicCardRules = {
     PERMANENT_TYPES,
     isPermanent,
-    manaValue
+    manaValue,
+    hasManaAbility,
+    manaProduction
   };
 })();

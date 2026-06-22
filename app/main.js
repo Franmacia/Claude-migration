@@ -470,6 +470,7 @@
     if (currentIndex === state.players.length - 1) state.game.turn += 1;
     state.game.activePlayerId = next.id;
     state.game.priorityPlayerId = next.id;
+    state.game.priorityPassCount = 0;
     state.game.phase = nextPhase || "Untap";
     // Auto-untap todos los permanentes del jugador activo y vaciar pool
     next.battlefield.forEach((c) => { c.tapped = false; });
@@ -555,6 +556,7 @@
             state.log.unshift({ time: stamp(), text: "Error efecto: " + e.message });
           }
         },
+        hydrateCardData: hydrateCardData,
         mutateApply: function (cmds) {
           mutate(function () {
             try { applyCodexCommands(JSON.stringify(cmds)); } catch (e) {
@@ -645,18 +647,7 @@
 
   // ── Mana helpers ──────────────────────────────────────────────────
   function landManaProduction(data) {
-    if (!data || !(data.card_types || []).includes("Land")) return null;
-    const basicMap = { Forest: "G", Island: "U", Mountain: "R", Plains: "W", Swamp: "B" };
-    const basicColors = (data.subtypes || []).map((s) => basicMap[s]).filter(Boolean);
-    if (basicColors.length > 1) return promptColorChoice(basicColors, data.name); // dual basic land
-    if (basicColors.length === 1) return basicColors[0];
-    const oracle = (data.oracle_text || "").toLowerCase();
-    const dual = oracle.match(/add \{([wubrgc])\} or \{([wubrgc])\}/);
-    if (dual) return promptColorChoice([dual[1].toUpperCase(), dual[2].toUpperCase()], data.name);
-    const single = oracle.match(/add \{([wubrgc])\}/);
-    if (single) return single[1].toUpperCase();
-    if (/add one mana of any color/.test(oracle)) return promptColorChoice(["W","U","B","R","G"], data.name);
-    return null;
+    return window.MagicCardRules.manaProduction(data, promptColorChoice);
   }
 
   function promptColorChoice(options, landName) {
@@ -813,7 +804,8 @@
       ["Activo", report.activeName],
       ["Fase", report.phase],
       ["Prioridad", report.priorityName],
-      ["Pila", report.stackText]
+      ["Pila", report.stackText],
+      ["Ventana", report.windowText || "—"]
     ].forEach(([label, value]) => {
       const item = document.createElement("div");
       const strong = document.createElement("strong");
@@ -1106,7 +1098,7 @@
     } else {
       const playActions = document.createElement("div");
       playActions.className = "card-play-actions";
-      if (zone === "battlefield" || zone === "commandZone") {
+      if (zone === "battlefield") {
         if (canActivateCard(cardData)) playActions.append(actionButton("Activar", "activateAbility", player.id, zone, index, "small primary"));
         playActions.append(actionButton(cardData.tapped ? "Enderezar" : "Girar", "toggleTap", player.id, zone, index, "small"));
       }
@@ -1191,7 +1183,7 @@
   function canActivateCard(cardData) {
     const data = hydrateCardData(cardData);
     const oracle = String(data.oracle_text || "");
-    return oracle.includes(":") && !oracle.toLowerCase().includes("http");
+    return oracle.includes(":") && !oracle.toLowerCase().includes("http") && !window.MagicCardRules.hasManaAbility(data);
   }
 
   function isFetchlandAbility(cardData) {
@@ -1205,11 +1197,11 @@
     const index = Number(cardNode.dataset.index);
     if (!player || !player[zone] || !player[zone][index]) return;
     const data = hydrateCardData(zone === "hand" ? player[zone][index] : player[zone][index]);
-    if ((zone === "battlefield" || zone === "commandZone") && canActivateCard(data)) {
+    if (zone === "battlefield" && canActivateCard(data)) {
       actionMap.activateAbility(player, zone, index);
       return;
     }
-    if (zone === "battlefield" || zone === "commandZone") {
+    if (zone === "battlefield") {
       actionMap.toggleTap(player, zone, index);
     }
   }
