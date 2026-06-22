@@ -5,22 +5,53 @@
     if (!player || !sourceData || !sourceData.oracle_text) return;
     if (!/search .*library|search your library|searches? .* library|reveals? the top card of .*library/i.test(sourceData.oracle_text)) return;
     const search = inferLibrarySearch(sourceData);
+    const eachAll = /\beach player searches\b/i.test(sourceData.oracle_text);
+    const eachOpponent = /\beach opponent searches\b/i.test(sourceData.oracle_text);
+    if (eachAll || eachOpponent) {
+      const queue = eachAll
+        ? context.state.players.slice()
+        : context.state.players.filter((p) => p.id !== player.id);
+      const configs = queue.map((p) => ({ playerId: p.id, sourceName: sourceData.name, search }));
+      if (configs.length) openSearchConfig(configs[0], context, configs.slice(1));
+      return;
+    }
+    openSearchConfig({ playerId: player.id, sourceName: sourceData.name, search }, context, []);
+  }
+
+  function openSearchConfig(config, context, pending) {
+    const player = context.state.players.find((p) => p.id === config.playerId);
+    if (!player) {
+      if (pending.length) openSearchConfig(pending[0], context, pending.slice(1));
+      return;
+    }
+    const search = config.search;
     if (search.shuffleBeforeReveal && context.shuffleCards) {
       player.library = context.shuffleCards(player.library);
       player.libraryCount = player.library.length;
-      if (context.stamp) context.state.log.unshift({ time: context.stamp(), text: player.name + " baraja antes de revelar con " + sourceData.name + "." });
+      if (context.stamp) context.state.log.unshift({ time: context.stamp(), text: player.name + " baraja antes de revelar con " + config.sourceName + "." });
     }
     context.state.ui.librarySearch = {
       playerId: player.id,
-      sourceName: sourceData.name,
+      sourceName: config.sourceName,
       filter: search.filter,
       destination: search.destination,
       shuffle: search.shuffle,
       shuffleBeforeReveal: search.shuffleBeforeReveal,
       reveal: search.reveal,
       tapped: search.tapped,
-      note: search.note
+      note: search.note,
+      maxCount: search.maxCount || 1,
+      pickedCount: 0,
+      excludeNames: [],
+      pendingSearches: pending
     };
+  }
+
+  function closeCurrent(context) {
+    const search = context.state.ui.librarySearch;
+    const pending = search && search.pendingSearches;
+    context.state.ui.librarySearch = null;
+    if (pending && pending.length) openSearchConfig(pending[0], context, pending.slice(1));
   }
 
   function searchPlayerForEffect(fallbackPlayer, sourceData, targetText, context) {
@@ -48,6 +79,7 @@
     const matchedLandTypes = landTypes.filter((type) => oracle.includes(type));
     const namedMatch = String(sourceData.oracle_text || "").match(/card named ([^.]+)/i);
     const manaValueAtMost = oracle.match(/mana value (\d+) or less|mana value less than or equal to (\d+)|converted mana cost (\d+) or less/);
+    const manaValueAtLeast = oracle.match(/mana value (\d+) or (?:greater|more)|converted mana cost (\d+) or (?:greater|more)/);
     const manaValueExact = oracle.match(/mana value (\d+)|converted mana cost (\d+)/);
 
     const typecycling = inferTypecyclingFilter(oracle);
@@ -68,6 +100,22 @@
     } else if (oracle.includes("land card") || oracle.includes("landcycling")) {
       filter.kind = "land";
       filter.label = "tierra";
+    } else if (oracle.includes("card with the same mana value") || oracle.includes("same converted mana cost") || oracle.includes("transmute")) {
+      filter.kind = "mana_value";
+      filter.value = manaValue(sourceData.mana_cost);
+      filter.label = "valor de mana " + filter.value;
+    } else if (manaValueAtMost) {
+      filter.kind = "mana_value_lte";
+      filter.value = Number(manaValueAtMost[1] || manaValueAtMost[2] || manaValueAtMost[3]);
+      filter.label = "valor de mana " + filter.value + " o menos";
+    } else if (manaValueAtLeast) {
+      filter.kind = "mana_value_gte";
+      filter.value = Number(manaValueAtLeast[1] || manaValueAtLeast[2]);
+      filter.label = "valor de mana " + filter.value + " o mayor";
+    } else if (manaValueExact) {
+      filter.kind = "mana_value";
+      filter.value = Number(manaValueExact[1] || manaValueExact[2]);
+      filter.label = "valor de mana " + filter.value;
     } else if (oracle.includes("creature card") || oracle.includes("creaturecycling")) {
       filter.kind = "type";
       filter.types = ["Creature"];
@@ -92,24 +140,17 @@
       filter.kind = "type";
       filter.types = ["Enchantment"];
       filter.label = "encantamiento";
-    } else if (oracle.includes("card with the same mana value") || oracle.includes("same converted mana cost") || oracle.includes("transmute")) {
-      filter.kind = "mana_value";
-      filter.value = manaValue(sourceData.mana_cost);
-      filter.label = "valor de mana " + filter.value;
-    } else if (manaValueAtMost) {
-      filter.kind = "mana_value_lte";
-      filter.value = Number(manaValueAtMost[1] || manaValueAtMost[2] || manaValueAtMost[3]);
-      filter.label = "valor de mana " + filter.value + " o menos";
-    } else if (manaValueExact) {
-      filter.kind = "mana_value";
-      filter.value = Number(manaValueExact[1] || manaValueExact[2]);
-      filter.label = "valor de mana " + filter.value;
     }
 
     const destination = inferLibraryDestination(oracle);
     const shuffleMentioned = oracle.includes("shuffle");
     // "shuffle ... and put ... on top" means shuffle first, then place on top
     const shuffleFirst = destination === "top" && shuffleMentioned && /shuffle.*on top|on top.*shuffle/.test(oracle);
+
+    const upToMatch = oracle.match(/up to (one|two|three|four|five|six|seven|\d+)/);
+    const numberWords = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7 };
+    const maxCount = upToMatch ? (numberWords[upToMatch[1]] || Number(upToMatch[1]) || 1) : 1;
+
     return {
       filter,
       destination,
@@ -117,6 +158,7 @@
       shuffleFirst,
       reveal: oracle.includes("reveal"),
       tapped: /battlefield tapped|onto the battlefield tapped|enters? tapped/.test(oracle),
+      maxCount,
       note: "Filtro inferido desde " + sourceData.name + "."
     };
   }
@@ -132,6 +174,7 @@
       shuffleBeforeReveal: true,
       reveal: true,
       tapped: false,
+      maxCount: 1,
       note: "Revela la carta superior tras barajar el permanente objetivo en la biblioteca."
     };
   }
@@ -177,9 +220,10 @@
     if (!search) return;
     const player = context.playerById(search.playerId);
     const library = player ? player.library : [];
+    const filterWithExcludes = Object.assign({}, search.filter, { excludeNames: search.excludeNames });
     const eligible = library
       .map((name, index) => ({ name, index, data: context.hydrateCardData(name) }))
-      .filter((entry) => matches(entry.name, search.filter, context, entry));
+      .filter((entry) => matches(entry.name, filterWithExcludes, context, entry));
     context.el.librarySearchTitle.textContent = "Buscar en biblioteca";
     context.el.librarySearchSummary.textContent = [
       player ? player.name : "",
@@ -189,9 +233,12 @@
       search.tapped ? "entra girada" : "",
       search.reveal ? "revelar" : "",
       search.shuffleBeforeReveal ? "barajado previo" : "",
-      search.shuffle ? "barajar despues" : ""
+      search.shuffle ? "barajar despues" : "",
+      search.pendingSearches && search.pendingSearches.length ? (search.pendingSearches.length + " jugador/es pendiente/s") : ""
     ].filter(Boolean).join(" | ");
-    context.el.librarySearchStatus.textContent = eligible.length + " elegible" + (eligible.length === 1 ? "" : "s") + " de " + library.length + " cartas.";
+    const pickProgress = search.maxCount > 1
+      ? (search.pickedCount + " de " + search.maxCount + " elegidas. "): "";
+    context.el.librarySearchStatus.textContent = pickProgress + eligible.length + " elegible" + (eligible.length === 1 ? "" : "s") + " de " + library.length + " cartas.";
 
     if (!eligible.length) {
       const empty = document.createElement("div");
@@ -225,15 +272,19 @@
     const player = context.playerById(search.playerId);
     if (!player || !player.library[libraryIndex]) return;
     const name = player.library[libraryIndex];
-    if (!matches(name, search.filter, context, { index: libraryIndex })) return;
+    const filterWithExcludes = Object.assign({}, search.filter, { excludeNames: search.excludeNames });
+    if (!matches(name, filterWithExcludes, context, { index: libraryIndex })) return;
     player.library.splice(libraryIndex, 1);
     player.libraryCount = player.library.length;
     if (search.shuffleFirst) shufflePlayerLibrary(player, "baraja antes de colocar encima con " + search.sourceName + ".", context);
     moveResult(player, name, search.destination, search, context);
-    if (search.shuffle) shufflePlayerLibrary(player, "baraja despues de buscar con " + search.sourceName + ".", context);
     context.registerSeen(name, player.name, search.destination, "Buscada en biblioteca con " + search.sourceName + ".");
     context.state.log.unshift({ time: context.stamp(), text: player.name + " busca " + name + " con " + search.sourceName + " -> " + search.destination + "." });
-    context.state.ui.librarySearch = null;
+    search.pickedCount += 1;
+    search.excludeNames.push(name);
+    if (search.pickedCount < search.maxCount && player.library.length > 0) return;
+    if (search.shuffle) shufflePlayerLibrary(player, "baraja despues de buscar con " + search.sourceName + ".", context);
+    closeCurrent(context);
   }
 
   function moveResult(player, name, destination, search, context) {
@@ -275,7 +326,7 @@
     const player = context.playerById(search.playerId);
     if (shuffleOnly && player && search.shuffle) shufflePlayerLibrary(player, "baraja despues de buscar sin elegir.", context);
     context.state.log.unshift({ time: context.stamp(), text: "Busqueda de biblioteca cerrada" + (shuffleOnly ? " con barajado." : ".") });
-    context.state.ui.librarySearch = null;
+    closeCurrent(context);
   }
 
   function shufflePlayerLibrary(player, reason, context) {
@@ -289,6 +340,7 @@
     const types = Array.isArray(data.card_types) ? data.card_types : [];
     const subtypes = Array.isArray(data.subtypes) ? data.subtypes : [];
     const supertypes = Array.isArray(data.supertypes) ? data.supertypes : [];
+    if (filter && filter.excludeNames && filter.excludeNames.includes(data.name || name)) return false;
     if (!filter || filter.kind === "any") return true;
     if (filter.kind === "named") return data.name.toLowerCase() === String(filter.name || "").toLowerCase();
     if (filter.kind === "land") return types.includes("Land");
@@ -298,8 +350,13 @@
     if (filter.kind === "type") return filter.types.some((type) => types.includes(type));
     if (filter.kind === "mana_value") return window.MagicCardRules.manaValue(data.mana_cost) === filter.value;
     if (filter.kind === "mana_value_lte") return window.MagicCardRules.manaValue(data.mana_cost) <= filter.value;
+    if (filter.kind === "mana_value_gte") return window.MagicCardRules.manaValue(data.mana_cost) >= filter.value;
     if (filter.kind === "top_reveal") return entry && Number(entry.index) === 0;
     return false;
+  }
+
+  function manaValue(manaCost) {
+    return window.MagicCardRules.manaValue(manaCost);
   }
 
   function capitalize(value) {

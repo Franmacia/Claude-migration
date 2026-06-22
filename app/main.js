@@ -338,6 +338,27 @@
     return lines.join("\n");
   }
 
+  function aiStylePrompt() {
+    if (!window.MagicAiStylePrototype) return compactPacket();
+    refreshCardEngineIndex();
+    const engine = window.MagicRulesEngine.analyze(state, { phases, hydrateCardData });
+    const packet = window.MagicAiStylePrototype.buildStyleDecisionPacket(state, {
+      actorId: state.game.priorityPlayerId,
+      profiles: state.opponentProfiles,
+      legalActions: engine.actions.map((action) => ({
+        id: action.id,
+        label: action.label,
+        description: action.description,
+        enabled: action.enabled !== false
+      }))
+    });
+    return window.MagicAiStylePrototype.buildStyleDecisionPrompt(packet);
+  }
+
+  function shouldCopyAiStylePrompt() {
+    return state.game.status === "in_progress" && state.game.priorityPlayerId && state.game.priorityPlayerId !== "user";
+  }
+
   function zoneNames(zone) {
     if (!zone || !zone.length) return "vacio";
     return zone.map((entry) => entry.name + (entry.tapped ? " (girada)" : "")).join(", ");
@@ -351,6 +372,7 @@
       drawCards,
       advanceTurn,
       passPriority,
+      resolveTopStack: resolveTopStackAuto,
       registerSeen,
       card
     });
@@ -420,11 +442,17 @@
     state.game.activePlayerId = next.id;
     state.game.priorityPlayerId = next.id;
     state.game.phase = nextPhase || "Untap";
-    state.log.unshift({ time: stamp(), text: "Turno de " + next.name + "." });
+    // Auto-untap todos los permanentes del jugador activo y vaciar pool
+    next.battlefield.forEach((c) => { c.tapped = false; });
+    next.manaOpen = "";
+    const untapCount = next.battlefield.length;
+    state.log.unshift({ time: stamp(), text: "Turno de " + next.name + (untapCount ? " — " + untapCount + " permanente" + (untapCount !== 1 ? "s" : "") + " destapado" + (untapCount !== 1 ? "s" : "") : "") + "." });
   }
 
   function advancePhase() {
     state.game.priorityPassCount = 0;
+    // Vaciar pool al cambiar de fase
+    state.players.forEach((p) => { p.manaOpen = ""; });
     const next = window.MagicRulesEngine.nextPhase(state.game.phase, phases);
     if (next.wrapsTurn) {
       advanceTurn(next.name);
@@ -432,6 +460,14 @@
     }
     state.game.phase = next.name;
     state.game.priorityPlayerId = state.game.activePlayerId;
+    // Auto-draw en el paso de robo
+    if (next.name === "Draw") {
+      const active = playerById(state.game.activePlayerId);
+      if (active) {
+        drawCards(active, 1);
+        state.log.unshift({ time: stamp(), text: active.name + " roba 1 carta (robo automático)." });
+      }
+    }
     state.log.unshift({ time: stamp(), text: "Fase: " + next.name + "." });
   }
 
@@ -482,6 +518,24 @@
     state.game.priorityPassCount = 0;
     state.game.priorityPlayerId = state.game.activePlayerId;
     state.log.unshift({ time: stamp(), text: "Resuelve " + resolved.card + " -> " + finalDestination + "." });
+    if (window.MagicSpellResolver) {
+      window.MagicSpellResolver.applyEffects(resolved, data, {
+        state: state,
+        stamp: stamp,
+        applyCommands: function (cmds) {
+          try { applyCodexCommands(JSON.stringify(cmds)); } catch (e) {
+            state.log.unshift({ time: stamp(), text: "Error efecto: " + e.message });
+          }
+        },
+        mutateApply: function (cmds) {
+          mutate(function () {
+            try { applyCodexCommands(JSON.stringify(cmds)); } catch (e) {
+              state.log.unshift({ time: stamp(), text: "Error efecto: " + e.message });
+            }
+          });
+        }
+      });
+    }
   }
 
   function resolveEngineAbility(resolved, controller) {
@@ -522,12 +576,24 @@
   function castFromZone(zone, index, mode) {
     const user = playerById("user");
     if (!user || !user[zone] || !user[zone][index]) return;
+    const cardEntry = user[zone][index];
+    const name = (cardEntry && cardEntry.name) ? cardEntry.name : cardEntry;
+    const data = hydrateCardData(name);
+    // Mana cost check
+    if (data.mana_cost) {
+      const canPay = checkManaCost(user, data.mana_cost);
+      if (!canPay) {
+        const proceed = window.confirm(name + " cuesta " + data.mana_cost + "\nPool actual: " + (user.manaOpen || "vacío") + "\nNo tienes suficiente mana. ¿Continuar de todas formas?");
+        if (!proceed) return;
+      } else {
+        deductManaCost(user, data.mana_cost);
+      }
+    }
     const removed = removeEngineZoneCard(user, zone, index);
-    const name = removed.name || removed;
-    const target = promptText("Objetivo o nota para " + name, "");
+    const target = promptText("Objetivo o nota para " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : ""), "");
     pushToStack({ id: cryptoId(), controllerId: user.id, card: name, target: target || "", fromZone: zone, castMode: mode || "normal" });
     registerSeen(name, user.name, "stack", "Lanzada desde " + zone + " por el motor.");
-    state.log.unshift({ time: stamp(), text: user.name + " lanza " + name + " desde " + zone + "." });
+    state.log.unshift({ time: stamp(), text: user.name + " lanza " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : "") + " desde " + zone + "." });
   }
 
   function activateFromZone(zone, index, mode) {
@@ -548,6 +614,59 @@
     registerSeen(name, user.name, "stack", "Habilidad activada desde " + zone + ".");
     state.log.unshift({ time: stamp(), text: user.name + " activa habilidad de " + name + "." });
   }
+
+  // ── Mana helpers ──────────────────────────────────────────────────
+  function landManaProduction(data) {
+    if (!data || !(data.card_types || []).includes("Land")) return null;
+    const basicMap = { Forest: "G", Island: "U", Mountain: "R", Plains: "W", Swamp: "B" };
+    for (const sub of (data.subtypes || [])) {
+      if (basicMap[sub]) return basicMap[sub];
+    }
+    const oracle = (data.oracle_text || "").toLowerCase();
+    const dual = oracle.match(/add \{([wubrgc])\} or \{([wubrgc])\}/);
+    if (dual) return dual[1].toUpperCase() + dual[2].toUpperCase();
+    const single = oracle.match(/add \{([wubrgc])\}/);
+    if (single) return single[1].toUpperCase();
+    if (/add one mana of any color/.test(oracle)) return "WUBRGC";
+    return null;
+  }
+
+  function parseManaPool(str) {
+    const pool = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+    for (const ch of (str || "").toUpperCase()) {
+      if (pool.hasOwnProperty(ch)) pool[ch]++;
+    }
+    return pool;
+  }
+
+  function checkManaCost(player, costString) {
+    const pool = parseManaPool(player.manaOpen || "");
+    let generic = 0;
+    for (const m of ((costString || "").match(/\{([^}]+)\}/g) || [])) {
+      const sym = m.replace(/[{}]/g, "").toUpperCase();
+      if (!isNaN(sym)) { generic += parseInt(sym); continue; }
+      if (sym === "X") continue;
+      if (pool.hasOwnProperty(sym)) { pool[sym]--; if (pool[sym] < 0) return false; }
+    }
+    const totalLeft = Object.values(pool).reduce((a, b) => a + b, 0);
+    return totalLeft >= generic;
+  }
+
+  function deductManaCost(player, costString) {
+    const pool = parseManaPool(player.manaOpen || "");
+    let generic = 0;
+    for (const m of ((costString || "").match(/\{([^}]+)\}/g) || [])) {
+      const sym = m.replace(/[{}]/g, "").toUpperCase();
+      if (!isNaN(sym)) { generic += parseInt(sym); continue; }
+      if (sym === "X") continue;
+      if (pool.hasOwnProperty(sym)) pool[sym] = Math.max(0, pool[sym] - 1);
+    }
+    for (const color of ["C", "G", "R", "B", "U", "W"]) {
+      while (generic > 0 && pool[color] > 0) { pool[color]--; generic--; }
+    }
+    player.manaOpen = Object.entries(pool).flatMap(([s, n]) => Array(n).fill(s)).join("");
+  }
+  // ──────────────────────────────────────────────────────────────────
 
   function removeEngineZoneCard(player, zone, index) {
     const removed = player[zone].splice(index, 1)[0];
@@ -752,6 +871,17 @@
     );
 
     head.append(title, lifeBox);
+    if (player.commanderDamage && Object.keys(player.commanderDamage).length) {
+      const cdBox = document.createElement("div");
+      cdBox.className = "commander-damage-box";
+      Object.entries(player.commanderDamage).forEach(([src, dmg]) => {
+        const entry = document.createElement("span");
+        entry.className = "commander-damage-entry" + (dmg >= 21 ? " lethal" : "");
+        entry.textContent = src.split(",")[0] + ": " + dmg;
+        cdBox.appendChild(entry);
+      });
+      head.appendChild(cdBox);
+    }
     root.appendChild(head);
 
     const stats = document.createElement("div");
@@ -930,6 +1060,12 @@
       if (playActions.childNodes.length) actions.appendChild(playActions);
       const editActions = document.createElement("div");
       editActions.className = "card-edit-actions";
+      if (zone === "battlefield") {
+        editActions.append(
+          actionButton("+1", "counterUp", player.id, zone, index, "small"),
+          actionButton("-1", "counterDown", player.id, zone, index, "small")
+        );
+      }
       if (zone !== "graveyard") editActions.append(actionButton("Cementerio", "moveToGraveyard", player.id, zone, index, "small"));
       if (zone !== "exile") editActions.append(actionButton("Exilio", "moveToExile", player.id, zone, index, "small"));
       editActions.append(actionButton("Quitar", "removeCard", player.id, zone, index, "small danger"));
@@ -946,7 +1082,7 @@
       title: "Detalle de " + cardData.name,
       tapped: cardData.tapped,
       dataset: { cardName: cardData.name, player: player.id, zone: zone, index: index },
-      metaText: cardData.counters ? "+" + cardData.counters + " contadores" : "",
+      metaText: cardData.counters ? (cardData.counters > 0 ? "+" : "") + cardData.counters + " " + (cardData.counterType || "+1/+1") : "",
       expansion: cardExpansion(cardData, { zone: zoneLabel(zone), player: player.name }),
       actions: actions
     });
@@ -1117,6 +1253,52 @@
     callback();
     persistLocal();
     render();
+    scheduleRivalTurn();
+  }
+
+  // --- Auto-rival AI ---
+
+  let rivalRunning = false;
+  let rivalIterations = 0;
+
+  function shouldAutoRival() {
+    if (state.game.status !== "in_progress") return false;
+    if (!state.game.priorityPlayerId || state.game.priorityPlayerId === "user") return false;
+    if (state.ui.librarySearch) return false;
+    return true;
+  }
+
+  function scheduleRivalTurn() {
+    if (rivalRunning || !shouldAutoRival()) return;
+    if (state.game.priorityPlayerId === "user") { rivalIterations = 0; return; }
+    rivalRunning = true;
+    setTimeout(runRivalTurn, 350);
+  }
+
+  function runRivalTurn() {
+    if (!shouldAutoRival()) { rivalRunning = false; rivalIterations = 0; return; }
+    if (rivalIterations >= window.MagicAiRival.MAX_CONSECUTIVE) {
+      rivalRunning = false;
+      rivalIterations = 0;
+      mutate(() => {
+        state.log.unshift({ time: stamp(), text: "IA rival alcanzó límite de acciones; prioridad forzada al jugador activo." });
+        state.game.priorityPlayerId = state.game.activePlayerId;
+      });
+      return;
+    }
+    rivalIterations += 1;
+    setStatus("IA rival pensando...");
+    window.MagicAiRival.decide(state, { phases, hydrateCardData })
+      .then(function (commands) {
+        rivalRunning = false;
+        if (!commands || !commands.length) return;
+        const json = JSON.stringify(Array.isArray(commands) ? commands : [commands]);
+        mutate(() => applyCodexCommands(json));
+      })
+      .catch(function (err) {
+        rivalRunning = false;
+        setStatus("Error IA rival: " + err.message);
+      });
   }
 
   document.addEventListener("click", (event) => {
@@ -1234,6 +1416,18 @@
     lifeDown(player) {
       mutate(() => player.life -= 1);
     },
+    counterUp(player, zone, index) {
+      mutate(() => {
+        const card = player[zone] && player[zone][index];
+        if (card) card.counters = (card.counters || 0) + 1;
+      });
+    },
+    counterDown(player, zone, index) {
+      mutate(() => {
+        const card = player[zone] && player[zone][index];
+        if (card && card.counters > 0) card.counters -= 1;
+      });
+    },
     editMana(player) {
       const value = promptText("Mana abierto de " + player.name, player.manaOpen || "");
       if (value === null) return;
@@ -1315,7 +1509,18 @@
     },
     toggleTap(player, zone, index) {
       mutate(() => {
-        player[zone][index].tapped = !player[zone][index].tapped;
+        const c = player[zone][index];
+        const wasTapped = c.tapped;
+        c.tapped = !c.tapped;
+        // Si se está tapando (no destapando), detectar producción de mana
+        if (!wasTapped && c.tapped && zone === "battlefield") {
+          const data = hydrateCardData(c.name || c);
+          const mana = landManaProduction(data);
+          if (mana) {
+            player.manaOpen = (player.manaOpen || "") + mana;
+            state.log.unshift({ time: stamp(), text: player.name + " tapa " + c.name + " → +" + mana + " (pool: " + player.manaOpen + ")." });
+          }
+        }
       });
     },
     playFromHand(player, zone, index) {
@@ -1451,12 +1656,13 @@
   });
 
   document.getElementById("copyCodexPacketBtn").addEventListener("click", async () => {
-    const packet = compactPacket();
+    const isAiPrompt = shouldCopyAiStylePrompt();
+    const packet = isAiPrompt ? aiStylePrompt() : compactPacket();
     try {
       await navigator.clipboard.writeText(packet);
-      setStatus("Estado compacto copiado para Codex.");
+      setStatus(isAiPrompt ? "Prompt IA de rival copiado." : "Estado compacto copiado para Codex.");
     } catch (error) {
-      downloadText("codex-packet.md", packet);
+      downloadText(isAiPrompt ? "ai-style-prompt.md" : "codex-packet.md", packet);
       setStatus("No se pudo copiar; paquete descargado.");
     }
   });
@@ -1657,6 +1863,10 @@
     const deckCards = await tryReadJson(["database", "deck-cards.json"]);
     if (deckCards && deckCards.decks) {
       state.deckCards = deckCards.decks;
+    }
+    const opponentProfiles = await tryReadJson(["database", "opponent-profiles.json"]);
+    if (opponentProfiles) {
+      state.opponentProfiles = opponentProfiles;
     }
     const userDeckText = await tryReadText(["decks", "user_lord_nazgul.txt"]);
     const user = playerById("user");
