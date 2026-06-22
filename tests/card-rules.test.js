@@ -43,4 +43,25 @@ assert.equal(sandbox.window.MagicCardRules.effectiveCastCost({
   oracle_text: ""
 }, "command", 4), "{4}{G}{W}{U}{B}");
 
+// escape: coste diferente al mana_cost normal (Woe Strider: {2}{B} normal, {4}{B} escape)
+assert.equal(sandbox.window.MagicCardRules.effectiveCastCost({
+  name: "Woe Strider",
+  mana_cost: "{2}{B}",
+  oracle_text: "Escape—{4}{B}, Exile four other cards from your graveyard."
+}, "escape"), "{4}{B}");
+
+// disturb: coste de disturb distinto al del frente
+assert.equal(sandbox.window.MagicCardRules.effectiveCastCost({
+  name: "Cathartic Pyre",
+  mana_cost: "{1}{R}",
+  oracle_text: "Disturb {2}{W} (You may cast this card from your graveyard transformed for its disturb cost.)"
+}, "disturb"), "{2}{W}");
+
+// escape fallback: si coste escape == mana_cost, resultado correcto igualmente
+assert.equal(sandbox.window.MagicCardRules.effectiveCastCost({
+  name: "Uro",
+  mana_cost: "{1}{G}{U}",
+  oracle_text: "Escape—{1}{G}{U}, Exile five other cards from your graveyard."
+}, "escape"), "{1}{G}{U}");
+
 console.log("card-rules ok");

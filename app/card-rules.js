@@ -163,6 +163,8 @@
     const patterns = [
       { kind: "kicker", re: /\bkicker\s+((?:\{[^}]+\})+)/gi },
       { kind: "flashback", re: /\bflashback\s+((?:\{[^}]+\})+)/gi },
+      { kind: "escape", re: /\bescape[—\-\s]+((?:\{[^}]+\})+)/gi },
+      { kind: "disturb", re: /\bdisturb\s+((?:\{[^}]+\})+)/gi },
       { kind: "buyback", re: /\bbuyback\s+((?:\{[^}]+\})+)/gi },
       { kind: "overload", re: /\boverload\s+((?:\{[^}]+\})+)/gi },
       { kind: "entwine", re: /\bentwine\s+((?:\{[^}]+\})+)/gi },
