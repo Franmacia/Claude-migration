@@ -3,3 +3,7 @@
 
 # Salidas generadas
 outputs/
+claude-pack/
+
+# Grafo de conocimiento graphify (regenerable con `graphify update .`)
+graphify-out/

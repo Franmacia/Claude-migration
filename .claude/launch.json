@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "TableTop Magic",
+      "autoPort": false,
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["work/local-static-server.js"],
+      "port": 8765
+    }
+  ]
+}

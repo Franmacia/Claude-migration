@@ -43,6 +43,47 @@ Si se trabaja en esa app, leer en este orden:
 
 - **Fase B2** (commit 1df58d3): card-rules.js como modulo compartido; corrige bug Land→cementerio.
 - **Parser decklists** (commit c46c369): acepta exports directos de Moxfield, Goldfish, Scryfall y MTGO sin conversion manual.
+- **Hardening Codex review**: `claude-pack/` queda fuera del repo y en `.gitignore`; sin llamadas Anthropic automaticas desde navegador; IA rival roba con `draw`; busqueda multi-pick baraja al final; `each opponent searches` excluye al controlador.
+
+## Arquitectura objetivo (decidida jun-2026)
+
+> **IMPORTANTE para Codex:** la app JS actual NO se tira. Es especificacion viva a portar.
+> El plan es migrar gradualmente a este stack mientras la app sigue funcionando.
+
+**Vision:** app para Fran y colegas — testear mazos en solitario + partidas Commander,
+con multijugador casero (Fran como host). Nucleo: agente IA que aprende el estilo de
+cada jugador e imita para simulaciones de testeo fieles (mas que XMage, cuya IA es
+heuristica).
+
+**Stack decidido:**
+- Backend: **Spring Boot (Java 21)** — motor de reglas con estado + orquesta IA.
+- Frontend: **Angular + TypeScript** — tablero, zonas, pila visual.
+- Tiempo real: **Spring WebSocket + STOMP** (rooms = partidas).
+- BD: **SQLite → Postgres** si crece.
+- IA: **Claude API** via servicio backend (perfil jugador como contexto; MatchRecorder
+  graba partidas → destila perfil, NO entrena modelo).
+- Auth: ninguna al inicio, room por codigo. Despliegue: PC de Fran + tunel (Tailscale/ngrok).
+
+**Insight clave:** NO construir motor de Magic completo (30.000 cartas como XMage).
+Construir motor de **vuestros mazos** (cientos de cartas) → reduce problema ~100x.
+
+**Rechazado:** Node/Express (tablero libre sin motor OK, pero aqui hay motor de reglas → Java justificado).
+
+**Fases por riesgo:**
+- F0: esqueleto Spring Boot + Angular arrancando.
+- F1: motor de vuestros mazos (lo mas caro, hacerlo primero).
+- F2: tablero jugable en solitario.
+- F3: agente juega legal (sin imitar).
+- F4: aprende e imita estilo del jugador (Claude API).
+- F5: multijugador.
+
+**Recomendado antes de montar infra:** prototipo desechable de F4 en la app JS actual
+(validar que Claude juega una silla imitando estilo con el estado JSON actual).
+
+**Reparto agentes:** Claude (arquitectura, motor, IA, refactors) · Codex (CRUD, DTOs,
+componentes, tests) · ChatGPT (apoyo puntual). Sync via HANDOFF.md.
+
+---
 
 ## Estado y prioridades
 
@@ -68,10 +109,37 @@ Pendiente tecnico, por prioridad:
      call sites usan window.MagicCardRules.*
    - Bug corregido: tierras que resolvian desde la pila van ahora al campo de batalla.
 
-3. Hacer que `rules-engine` use `cardEngineIndex`. BLOQUEADO: el indice esta vacio
+3. ~~Efectos de hechizos~~ HECHO (commit ab9f6c1):
+   - `app/spell-resolver.js`: nuevo módulo MagicSpellResolver.
+   - `resolveTopStackAuto` llama a `applyEffects` tras mover la carta.
+   - Produccion local: sin llamadas Anthropic automaticas desde navegador; backend futuro hara IA segura.
+   - Heurística regex cubre draw, daño, destroy, exile, bounce,
+     board wipe, tokens, contadores, reanimar, discard, mill.
+   - Para rivales usa `pickThreat` en vez de window.prompt.
+4. Hacer que `rules-engine` use `cardEngineIndex`. BLOQUEADO: el indice esta vacio
    hasta que el usuario exporte/guarde (database/card-engine-index.json = {}).
-4. Mejorar acciones de rivales sin revelar info oculta.
-5. Validar mana/costes.
+5. Mejorar acciones de rivales sin revelar info oculta.
+6. Validar mana/costes (M8 — bloque 2 pendiente).
+
+### Proximas tareas (por prioridad, para Codex)
+
+1. **Prototipo F4 (IA imita estilo) en la app JS actual** — antes de montar infra Spring.
+   - Serializar `tabletop-state.json` como contexto para Claude API.
+   - Prompt: "Juega como [rival] con este estilo conocido. Estado actual: {...}. Devuelve accion JSON."
+   - Valida viabilidad antes de invertir en backend nuevo.
+   - INICIADO: `app/ai-style-prototype.js` genera prompt manual al copiar estado si la prioridad es de un rival.
+   - `app/command-engine.js` acepta respuestas JSON con wrapper/fence markdown, texto alrededor, comando unico, alias `pass`/`enginePassPriority` y aplica `commands`.
+   - Guardarrail: el prompt manual prohibe mover cartas desde mano/biblioteca; `moveCard` exige `card` o `index`.
+   - Limitacion consciente: prompt manual oculta manos; backend Spring futuro podra enviar mano privada del actor a Claude sin exponer API key en navegador.
+2. **M6 — Prioridad/pila automatica** (`rules-engine.js`): contar pases, resolver pila
+   cuando todos pasen, reset prioridad. (Modal/carrusel no necesario, es logica pura.)
+3. **M5 — Filtros complejos en busqueda de biblioteca** (`library-search.js`):
+   - Chaos Warp completo: shuffle permanente + reveal top + poner en campo.
+   - Filtros "mana value >= N lands", "different names", "up to X".
+   - Efectos multijugador: oponente busca / cada jugador busca.
+4. **M8 — Validacion de mana/costes**: parseo abierto + check aproximado antes de lanzar.
+5. **M7 — IA de rivales** (mejora actual, no confundir con F4): motor de decision
+   ligero para acciones legales sin revelar info oculta. Codex genera comandos JSON.
 
 ## UX acordada
 

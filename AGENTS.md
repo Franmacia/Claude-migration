@@ -24,6 +24,22 @@
 - Para Magic, se permiten consultas exactas y moderadas a Scryfall si aportan valor.
 - Evitar descargas masivas, imagenes o consultas amplias salvo peticion explicita.
 
+## Spec antes de implementar (features complejas)
+
+Aplicar cuando la feature toca >2 modulos O cambia flujo de juego (prioridad, pila, IA, validacion de mana).
+Escribir la spec en el chat antes de tocar codigo. Formato obligatorio:
+
+```
+PROBLEMA: que falla o falta (1 linea)
+LIMITE: que NO cubre esta implementacion
+FICHEROS: modulos afectados
+EDGE CASES: <=3 casos limite clave
+EXITO: condicion verificable de que funciona
+```
+
+Si la spec revela ambiguedad, resolver con el usuario antes de continuar.
+Features triviales (bugfix puntual, texto, estilo) → sin spec, directo al codigo.
+
 ## App TableTop Magic
 
 - La app debe seguir funcionando como `file://`, sin npm, sin servidor y sin imports ES, salvo que se decida cambiar la arquitectura explicitamente.
