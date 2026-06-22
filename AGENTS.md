@@ -18,6 +18,14 @@
 - Validar JavaScript tocado con `node --check app\archivo.js` cuando aplique.
 - Validar JSON tocado parseando el archivo correspondiente.
 
+## Commits automaticos
+
+- Tras completar cambios y validarlos, hacer commit automaticamente en este proyecto.
+- Staging selectivo: incluir solo ficheros tocados por la tarea actual.
+- No commitear cambios ajenos o suciedad preexistente (`CLAUDE.md`, `.claude/`, etc.) salvo peticion explicita.
+- Mensaje de commit breve y descriptivo (`fix: ...`, `feat: ...`, `docs: ...`).
+- Si no se pudieron validar cambios, no commitear; informar el bloqueo.
+
 ## Red e informacion externa
 
 - No usar red automaticamente.
