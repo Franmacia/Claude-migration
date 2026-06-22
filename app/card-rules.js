@@ -74,7 +74,7 @@
 
   // Devuelve { generic, colored, hybrid, hasX, phyrexian }.
   // hasX: si el coste tiene {X}, el llamante debe resolver el valor de X aparte.
-  // phyrexian: cuenta como coloured pero puede pagarse con 2 vidas (no implementado aqui).
+  // phyrexian: puede pagarse con mana o 2 vidas; aqui no bloquea por vida.
   function parseCostSymbols(costString) {
     const symbols = (String(costString || "").match(/\{([^}]+)\}/g) || [])
       .map((m) => m.replace(/[{}]/g, "").toUpperCase());
@@ -89,12 +89,11 @@
       if (/^[0-9]+$/.test(sym)) { generic += parseInt(sym, 10); continue; }
       if (sym.endsWith("/P")) {
         const base = sym.slice(0, -2);
-        if ("WUBRGC".includes(base)) colored.push(base);
-        phyrexian += 1;
+        if ("WUBRGC".includes(base)) phyrexian += 1;
         continue;
       }
       if (sym.includes("/")) {
-        const opts = sym.split("/").filter((s) => "WUBRGC".includes(s));
+        const opts = sym.split("/").filter((s) => "WUBRGC".includes(s) || /^[0-9]+$/.test(s));
         if (opts.length) hybrid.push(opts);
         continue;
       }
@@ -112,8 +111,16 @@
     }
     for (const opts of parts.hybrid) {
       const pick = opts.find((c) => pool[c] > 0);
-      if (!pick) return false;
-      pool[pick]--;
+      if (pick) {
+        pool[pick]--;
+      } else {
+        const genericChoice = opts
+          .filter((opt) => /^[0-9]+$/.test(opt))
+          .map((opt) => parseInt(opt, 10))
+          .sort((a, b) => a - b)[0];
+        if (!Number.isFinite(genericChoice)) return false;
+        parts.generic += genericChoice;
+      }
     }
     const totalLeft = Object.values(pool).reduce((a, b) => a + b, 0);
     const generic = parts.generic + (parts.hasX ? Math.max(0, xValue | 0) : 0);
@@ -127,6 +134,18 @@
     for (const sym of parts.colored) if (pool[sym] > 0) pool[sym]--;
     for (const opts of parts.hybrid) {
       const pick = opts.find((c) => pool[c] > 0);
+      if (pick) {
+        pool[pick]--;
+      } else {
+        const genericChoice = opts
+          .filter((opt) => /^[0-9]+$/.test(opt))
+          .map((opt) => parseInt(opt, 10))
+          .sort((a, b) => a - b)[0];
+        if (Number.isFinite(genericChoice)) parts.generic += genericChoice;
+      }
+    }
+    for (let i = 0; i < parts.phyrexian; i += 1) {
+      const pick = ["W", "U", "B", "R", "G", "C"].find((color) => pool[color] > 0);
       if (pick) pool[pick]--;
     }
     let remaining = parts.generic + (parts.hasX ? Math.max(0, xValue | 0) : 0);
@@ -156,6 +175,18 @@
     return out;
   }
 
+  function effectiveCastCost(cardData, mode, extraGeneric) {
+    const data = cardData || {};
+    const key = String(mode || "normal").toLowerCase();
+    let cost = data.mana_cost || "";
+    if (key && key !== "normal" && key !== "command") {
+      const match = detectAlternativeCosts(data).find((item) => item.kind === key);
+      if (match && match.cost) cost = match.cost;
+    }
+    const extra = Math.max(0, Number(extraGeneric || 0));
+    return extra ? "{" + extra + "}" + cost : cost;
+  }
+
   function chooseManaColor(options, sourceName, chooseColor) {
     if (typeof chooseColor !== "function") return options[0] || null;
     const choice = String(chooseColor(options, sourceName) || "").toUpperCase();
@@ -172,6 +203,7 @@
     parseCostSymbols,
     canPayCost,
     spendCost,
-    detectAlternativeCosts
+    detectAlternativeCosts,
+    effectiveCastCost
   };
 })();

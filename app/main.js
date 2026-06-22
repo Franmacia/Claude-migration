@@ -326,8 +326,9 @@
     lines.push("- Prioridad: " + playerName(state.game.priorityPlayerId));
     lines.push("- Seed: " + state.game.seed);
     const engine = window.MagicRulesEngine.analyze(state, { phases, hydrateCardData });
+    const legalActions = legalActionsForActor(state.game.priorityPlayerId);
     lines.push("- Motor: " + engine.summary);
-    lines.push("- Acciones legales: " + engine.actions.map((action) => action.label).join(", "));
+    lines.push("- Acciones legales: " + legalActions.map((action) => action.label).join(", "));
     lines.push("");
     lines.push("## Jugadores");
     state.players.forEach((player) => {
@@ -370,18 +371,22 @@
   function aiStylePrompt() {
     if (!window.MagicAiStylePrototype) return compactPacket();
     refreshCardEngineIndex();
-    const engine = window.MagicRulesEngine.analyze(state, { phases, hydrateCardData });
     const packet = window.MagicAiStylePrototype.buildStyleDecisionPacket(state, {
       actorId: state.game.priorityPlayerId,
       profiles: state.opponentProfiles,
-      legalActions: engine.actions.map((action) => ({
+      legalActions: legalActionsForActor(state.game.priorityPlayerId).map((action) => ({
         id: action.id,
         label: action.label,
-        description: action.description,
-        enabled: action.enabled !== false
+        description: action.description || "",
+        enabled: action.enabled !== false && action.canAfford !== false
       }))
     });
     return window.MagicAiStylePrototype.buildStyleDecisionPrompt(packet);
+  }
+
+  function legalActionsForActor(actorId) {
+    if (!window.MagicActionOrchestrator) return [];
+    return window.MagicActionOrchestrator.listLegalActions(state, actorId, { hydrateCardData });
   }
 
   function shouldCopyAiStylePrompt() {
@@ -609,24 +614,27 @@
     const cardEntry = user[zone][index];
     const name = (cardEntry && cardEntry.name) ? cardEntry.name : cardEntry;
     const data = hydrateCardData(name);
+    const modeKey = mode || "normal";
+    const cost = castCostForPlayer(user, data, zone, modeKey);
     // Mana cost check
     let xValue = 0;
-    if (data.mana_cost) {
-      const parts = window.MagicCardRules.parseCostSymbols(data.mana_cost);
+    if (cost) {
+      const parts = window.MagicCardRules.parseCostSymbols(cost);
       if (parts.hasX) xValue = promptXValue(name);
-      const canPay = checkManaCost(user, data.mana_cost, xValue);
+      const canPay = checkManaCost(user, cost, xValue);
       if (!canPay) {
-        const proceed = window.confirm(name + " cuesta " + data.mana_cost + (xValue ? " (X=" + xValue + ")" : "") + "\nPool actual: " + (user.manaOpen || "vacío") + "\nNo tienes suficiente mana. ¿Continuar de todas formas?");
+        const proceed = window.confirm(name + " cuesta " + cost + (xValue ? " (X=" + xValue + ")" : "") + "\nPool actual: " + (user.manaOpen || "vacío") + "\nNo tienes suficiente mana. ¿Continuar de todas formas?");
         if (!proceed) return;
       } else {
-        deductManaCost(user, data.mana_cost, xValue);
+        deductManaCost(user, cost, xValue);
       }
     }
     const removed = removeEngineZoneCard(user, zone, index);
-    const target = promptTargetText("Objetivo o nota para " + name + (data.mana_cost ? " (" + data.mana_cost + (xValue ? " X=" + xValue : "") + ")" : ""), data);
-    pushToStack({ id: cryptoId(), controllerId: user.id, card: name, target: target || "", fromZone: zone, castMode: mode || "normal", xValue: xValue });
+    if (zone === "commandZone") user.commanderCastCount = Number(user.commanderCastCount || 0) + 1;
+    const target = promptTargetText("Objetivo o nota para " + name + (cost ? " (" + cost + (xValue ? " X=" + xValue : "") + ")" : ""), data);
+    pushToStack({ id: cryptoId(), controllerId: user.id, card: name, target: target || "", fromZone: zone, castMode: modeKey, xValue: xValue });
     registerSeen(name, user.name, "stack", "Lanzada desde " + zone + " por el motor.");
-    state.log.unshift({ time: stamp(), text: user.name + " lanza " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : "") + " desde " + zone + "." });
+    state.log.unshift({ time: stamp(), text: user.name + " lanza " + name + (cost ? " (" + cost + ")" : "") + " desde " + zone + "." });
   }
 
   function activateFromZone(zone, index, mode) {
@@ -670,6 +678,11 @@
 
   function deductManaCost(player, costString, xValue) {
     player.manaOpen = window.MagicCardRules.spendCost(player.manaOpen || "", costString, xValue || 0);
+  }
+
+  function castCostForPlayer(player, data, zone, mode) {
+    const commanderTax = zone === "commandZone" ? 2 * Number(player.commanderCastCount || 0) : 0;
+    return window.MagicCardRules.effectiveCastCost(data, mode || "normal", commanderTax);
   }
   // ──────────────────────────────────────────────────────────────────
 
@@ -1533,24 +1546,28 @@
       const name = player.hand[index];
       if (!name) return;
       const data = hydrateCardData(name);
+      const cost = castCostForPlayer(player, data, "hand", "normal");
       let shouldDeduct = false;
-      if (data.mana_cost) {
-        const canPay = checkManaCost(player, data.mana_cost);
+      let xValue = 0;
+      if (cost) {
+        const parts = window.MagicCardRules.parseCostSymbols(cost);
+        if (parts.hasX) xValue = promptXValue(name);
+        const canPay = checkManaCost(player, cost, xValue);
         if (!canPay) {
-          const proceed = window.confirm(name + " cuesta " + data.mana_cost + "\nPool actual: " + (player.manaOpen || "vacío") + "\nNo tienes suficiente mana. ¿Continuar de todas formas?");
+          const proceed = window.confirm(name + " cuesta " + cost + (xValue ? " (X=" + xValue + ")" : "") + "\nPool actual: " + (player.manaOpen || "vacío") + "\nNo tienes suficiente mana. ¿Continuar de todas formas?");
           if (!proceed) return;
         } else {
           shouldDeduct = true;
         }
       }
-      const target = promptTargetText("Objetivo o nota para " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : ""), data);
+      const target = promptTargetText("Objetivo o nota para " + name + (cost ? " (" + cost + (xValue ? " X=" + xValue : "") + ")" : ""), data);
       mutate(() => {
-        if (shouldDeduct) deductManaCost(player, data.mana_cost);
+        if (shouldDeduct) deductManaCost(player, cost, xValue);
         player.hand.splice(index, 1);
         player.handCount = player.hand.length;
-        pushToStack({ id: cryptoId(), controllerId: player.id, card: name, target: target || "" });
+        pushToStack({ id: cryptoId(), controllerId: player.id, card: name, target: target || "", xValue: xValue });
         registerSeen(name, player.name, "stack", "");
-        state.log.unshift({ time: stamp(), text: player.name + " lanza " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : "") + "." });
+        state.log.unshift({ time: stamp(), text: player.name + " lanza " + name + (cost ? " (" + cost + ")" : "") + "." });
       });
     },
     handToBattlefield(player, zone, index) {

@@ -30,4 +30,17 @@ assert.equal(sandbox.window.MagicCardRules.hasManaAbility({
   oracle_text: "{T}, Sacrifice Evolving Wilds: Search your library for a basic land card."
 }), false);
 
+assert.equal(sandbox.window.MagicCardRules.canPayCost("CC", "{2/W}"), true);
+assert.equal(sandbox.window.MagicCardRules.canPayCost("", "{W/P}"), true);
+assert.equal(sandbox.window.MagicCardRules.effectiveCastCost({
+  name: "Faithless Looting",
+  mana_cost: "{R}",
+  oracle_text: "Draw two cards, then discard two cards. Flashback {2}{R}."
+}, "flashback"), "{2}{R}");
+assert.equal(sandbox.window.MagicCardRules.effectiveCastCost({
+  name: "Atraxa",
+  mana_cost: "{G}{W}{U}{B}",
+  oracle_text: ""
+}, "command", 4), "{4}{G}{W}{U}{B}");
+
 console.log("card-rules ok");

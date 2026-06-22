@@ -45,21 +45,22 @@
       actions.push(action("engineStart", "Empezar partida", "Entrar al primer turno y abrir prioridad.", true));
       notes.push("Prepartida: carga mazos y manos iniciales antes de empezar.");
     } else {
-      if (stackTop) {
-        actions.push(action("engineResolveTop", "Resolver pila", "Resolver " + stackTop.card + ".", true));
-        actions.push(action("enginePassPriority", "Pasar prioridad", "Ceder prioridad al siguiente jugador.", false));
-        notes.push("Hay un objeto en pila. No avances fase hasta resolver o pasar prioridad.");
-      } else {
-        if (phase === "Draw" && !drawDone) {
-          actions.push(action("engineDrawTurn", "Robo de turno", active.name + " roba una carta.", true));
-        }
-        actions.push(action("engineAdvancePhase", next.wrapsTurn ? "Siguiente turno" : "Avanzar fase", next.label, phase !== "Draw" || drawDone, phase !== "Draw" || drawDone));
-        actions.push(action("enginePassPriority", "Pasar prioridad", "Ceder prioridad al siguiente jugador.", false));
-      }
       if (priority && priority.id === "user") {
+        if (stackTop) {
+          actions.push(action("enginePassPriority", "Pasar prioridad", "Ceder prioridad al siguiente jugador.", false));
+          notes.push("Hay un objeto en pila. Pasa prioridad para dejar resolver tras la ronda completa.");
+        } else {
+          if (phase === "Draw" && !drawDone) {
+            actions.push(action("engineDrawTurn", "Robo de turno", active.name + " roba una carta.", true));
+          }
+          actions.push(action("engineAdvancePhase", next.wrapsTurn ? "Siguiente turno" : "Avanzar fase", next.label, phase !== "Draw" || drawDone, phase !== "Draw" || drawDone));
+          actions.push(action("enginePassPriority", "Pasar prioridad", "Ceder prioridad al siguiente jugador.", false));
+        }
         const playerActions = playablePlayerActions(state, context, { phase, stackTop, landDone });
         playerActions.actions.forEach((item) => actions.push(item));
         playerActions.notes.forEach((note) => notes.push(note));
+      } else if (stackTop) {
+        notes.push("Hay un objeto en pila. Esperando prioridad de " + (priority ? priority.name : "?") + ".");
       }
       if (phase === "Main 1" || phase === "Main 2") {
         notes.push("Fase principal: se pueden plantear tierra, permanentes y conjuros si la pila esta vacia.");

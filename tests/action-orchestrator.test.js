@@ -62,14 +62,14 @@ function ctx(catalog) {
   assert.equal(actions.length, 0);
 }
 
-// 3. Pila no vacia -> resolveTopStack + passPriority, sin advancePhase.
+// 3. Pila no vacia -> passPriority, sin advancePhase ni resolve directo.
 {
   const s = baseState();
   s.game.stack = [{ id: "x", controllerId: "user", card: "Lightning Bolt" }];
   const actions = A.listLegalActions(s, "user", ctx({}));
   const ids = actions.map((a) => a.id);
-  assert.ok(ids.includes("engineResolveTop"));
   assert.ok(ids.includes("enginePassPriority"));
+  assert.ok(!ids.includes("engineResolveTop"));
   assert.ok(!ids.includes("engineAdvancePhase"));
 }
 
@@ -159,16 +159,24 @@ function ctx(catalog) {
   s.players[0].graveyard = [{ name: "Faithless Looting" }];
   const catalog = { "Faithless Looting": { name: "Faithless Looting", card_types: ["Sorcery"], mana_cost: "{R}", oracle_text: "Draw two, discard two. Flashback {2}{R}." } };
   const actions = A.listLegalActions(s, "user", ctx(catalog));
-  assert.ok(actions.some((a) => a.type === "castSpell" && a.source === "graveyard"));
+  const cast = actions.find((a) => a.type === "castSpell" && a.source === "graveyard");
+  assert.ok(cast);
+  assert.equal(cast.id, "engineCastZone:graveyard:0:flashback");
+  assert.equal(cast.manaCost, "{2}{R}");
 }
 
 // 13. Comandante en commandZone -> siempre listada.
 {
   const s = baseState();
+  s.players[0].commanderCastCount = 2;
+  s.players[0].manaOpen = "GWUBCCCC";
   s.players[0].commandZone = [{ name: "Atraxa" }];
   const catalog = { Atraxa: { name: "Atraxa", card_types: ["Creature"], mana_cost: "{G}{W}{U}{B}", oracle_text: "" } };
   const actions = A.listLegalActions(s, "user", ctx(catalog));
-  assert.ok(actions.some((a) => a.type === "castSpell" && a.source === "commandZone"));
+  const cast = actions.find((a) => a.type === "castSpell" && a.source === "commandZone");
+  assert.ok(cast);
+  assert.equal(cast.manaCost, "{4}{G}{W}{U}{B}");
+  assert.equal(cast.canAfford, true);
 }
 
 // 14. parseCostSymbols no rompe con coste vacio ni con {} literal.

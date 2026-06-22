@@ -54,6 +54,7 @@
       id,
       name,
       commander,
+      commanderCastCount: 0,
       life: 40,
       hand: [],
       handCount: 0,
@@ -108,6 +109,7 @@
     next.deckLoaded = Boolean(next.deckLoaded || next.library.length);
     next.deckName = next.deckName || "";
     next.life = Number.isFinite(Number(next.life)) ? Number(next.life) : 40;
+    next.commanderCastCount = Number.isFinite(Number(next.commanderCastCount)) ? Number(next.commanderCastCount) : 0;
     next.threat = Number.isFinite(Number(next.threat)) ? Number(next.threat) : 0;
     return next;
   }

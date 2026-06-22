@@ -33,9 +33,6 @@
     const turnKey = state.game.turn + "::" + state.game.activePlayerId;
     const landDone = state.game.landPlayedKey === turnKey;
 
-    if (stackTop) {
-      out.push({ id: "engineResolveTop", type: "resolveTopStack", label: "Resolver pila" });
-    }
     out.push({ id: "enginePassPriority", type: "passPriority", label: "Pasar prioridad" });
     if (stackEmpty) {
       out.push({ id: "engineAdvancePhase", type: "advancePhase", label: "Avanzar fase" });
@@ -96,13 +93,17 @@
       const canCastNow = isInstantSpeed || sorcerySpeed;
       if (!canCastNow) return;
 
-      const cost = data.mana_cost || "";
+      const mode = castModeForZone(zone, oracle);
+      const commanderTax = zone === "commandZone" ? 2 * Number(actor.commanderCastCount || 0) : 0;
+      const cost = rules && rules.effectiveCastCost
+        ? rules.effectiveCastCost(data, mode, commanderTax)
+        : (data.mana_cost || "");
       const canAfford = cost && rules
         ? rules.canPayCost(actor.manaOpen || "", cost, 0)
         : true;
 
       out.push({
-        id: "engineCastZone:" + zone + ":" + index + ":normal",
+        id: "engineCastZone:" + zone + ":" + index + ":" + mode,
         type: "castSpell",
         label: "Lanzar: " + (data.name || "?"),
         source: zone,
@@ -111,6 +112,29 @@
         canAfford: canAfford
       });
     });
+  }
+
+  function castModeForZone(zone, oracle) {
+    if (zone === "commandZone") return "command";
+    if (zone === "graveyard") {
+      const hit = oracle.match(/\b(flashback|jump-start|escape|aftermath|disturb|retrace)\b/);
+      if (hit) return hit[1];
+      if (/\bretrospectiva\b/.test(oracle)) return "flashback";
+      if (/\brecargar\b/.test(oracle)) return "jump-start";
+      if (/\bescapatoria\b/.test(oracle)) return "escape";
+      if (/\bsecuela\b/.test(oracle)) return "aftermath";
+      if (/\bperturbar\b/.test(oracle)) return "disturb";
+      if (/\bdesandar\b/.test(oracle)) return "retrace";
+    }
+    if (zone === "exile") {
+      const hit = oracle.match(/\b(foretell|plot|suspend|adventure)\b/);
+      if (hit) return hit[1];
+      if (/\bprofetizar\b/.test(oracle)) return "foretell";
+      if (/\bsuspender\b/.test(oracle)) return "suspend";
+      if (/\baventura\b/.test(oracle)) return "adventure";
+      return "exile";
+    }
+    return "normal";
   }
 
   function addActivatedAbilities(out, actor, context, sorcerySpeed) {
