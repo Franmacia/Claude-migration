@@ -15,6 +15,7 @@
     "passPriority",
     "addStack",
     "resolveStack",
+    "counterStack",
     "moveCard",
     "addCard",
     "tap",
@@ -198,6 +199,27 @@
       }
       return true;
     }
+    if (type === "counterStack") {
+      const target = command.target || command.card || command.name || command.stackId;
+      if (!target) {
+        state.log.unshift({ time: context.stamp(), text: "Counterspell sin objetivo: no se modifica la pila." });
+        return true;
+      }
+      const index = findStackIndex(state.game.stack, target);
+      if (index < 0) {
+        state.log.unshift({ time: context.stamp(), text: "No se encontro en pila: " + target + "." });
+        return true;
+      }
+      const countered = state.game.stack.splice(index, 1)[0];
+      const controller = findPlayer(countered.controllerId, context);
+      if (controller && controller.graveyard) {
+        controller.graveyard.push(context.card(countered.card));
+        context.registerSeen(countered.card, controller.name, "graveyard", command.notes || "Contrarrestado.");
+      }
+      state.game.priorityPassCount = 0;
+      state.log.unshift({ time: context.stamp(), text: "Contrarrestado: " + countered.card + "." });
+      return true;
+    }
     if (type === "moveCard") {
       if (!player) throw new Error("moveCard necesita player.");
       moveByCommand(player, command, context);
@@ -273,6 +295,16 @@
     );
     if (!player) throw new Error("Jugador no encontrado: " + value);
     return player;
+  }
+
+  function findStackIndex(stack, target) {
+    const needle = String(target || "").toLowerCase();
+    for (let index = (stack || []).length - 1; index >= 0; index -= 1) {
+      const entry = stack[index] || {};
+      if (String(entry.id || "").toLowerCase() === needle) return index;
+      if (sameCardName(entry.card, needle)) return index;
+    }
+    return -1;
   }
 
   function moveByCommand(player, command, context) {

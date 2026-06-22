@@ -23,6 +23,12 @@
     var target = (resolved.target || "").trim();
     var isUser = controller.id === "user";
 
+    if (/counter target .*spell|counter target spell/.test(oracle)) {
+      if (target) cmds.push({ type: "counterStack", target: target });
+      else cmds.push({ type: "log", text: data.name + " necesita objetivo en pila para contrarrestar." });
+      return cmds;
+    }
+
     // Each player draws N
     var eachDraw = oracle.match(/each player draws (\w+) card/);
     if (eachDraw) {

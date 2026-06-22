@@ -44,6 +44,7 @@ Si se trabaja en esa app, leer en este orden:
 - **Fase B2** (commit 1df58d3): card-rules.js como modulo compartido; corrige bug Land→cementerio.
 - **Parser decklists** (commit c46c369): acepta exports directos de Moxfield, Goldfish, Scryfall y MTGO sin conversion manual.
 - **Hardening Codex review**: `claude-pack/` queda fuera del repo y en `.gitignore`; sin llamadas Anthropic automaticas desde navegador; IA rival roba con `draw`; busqueda multi-pick baraja al final; `each opponent searches` excluye al controlador.
+- **Counterspells**: `spell-resolver` detecta "counter target spell" y `command-engine` soporta `counterStack` para mover el objeto contrarrestado de pila a cementerio.
 
 ## Arquitectura objetivo (decidida jun-2026)
 
@@ -114,7 +115,7 @@ Pendiente tecnico, por prioridad:
    - `resolveTopStackAuto` llama a `applyEffects` tras mover la carta.
    - Produccion local: sin llamadas Anthropic automaticas desde navegador; backend futuro hara IA segura.
    - Heurística regex cubre draw, daño, destroy, exile, bounce,
-     board wipe, tokens, contadores, reanimar, discard, mill.
+     board wipe, tokens, contadores, reanimar, discard, mill y counterspell basico.
    - Para rivales usa `pickThreat` en vez de window.prompt.
 4. Hacer que `rules-engine` use `cardEngineIndex`. BLOQUEADO: el indice esta vacio
    hasta que el usuario exporte/guarde (database/card-engine-index.json = {}).

@@ -44,4 +44,18 @@ sandbox.window.MagicSpellResolver.applyEffects(
 assert.equal(fetchCalls, 0);
 assert.deepEqual(commands, [{ type: "draw", player: "opponent_a", count: 2 }]);
 
+const counterCommands = [];
+sandbox.window.MagicSpellResolver.applyEffects(
+  { controllerId: "opponent_a", card: "Counterspell", target: "Cultivate" },
+  { name: "Counterspell", card_types: ["Instant"], oracle_text: "Counter target spell." },
+  {
+    state,
+    stamp: () => "10:00",
+    applyCommands: (cmds) => counterCommands.push(...cmds),
+    mutateApply: () => { throw new Error("async mutation should not run"); }
+  }
+);
+
+assert.deepEqual(counterCommands, [{ type: "counterStack", target: "Cultivate" }]);
+
 console.log("spell-resolver ok");

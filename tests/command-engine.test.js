@@ -70,4 +70,20 @@ const autoContext = Object.assign({}, context, {
 sandbox.window.MagicCommandEngine.applyCodexCommands("{\"commands\":[{\"type\":\"engineResolveTop\"}]}", autoContext);
 assert.equal(autoResolved, 1);
 
+const counterState = {
+  game: {
+    stack: [
+      { id: "spell_1", controllerId: "opponent_a", card: "Cultivate", target: "" },
+      { id: "spell_2", controllerId: "user", card: "Counterspell", target: "Cultivate" }
+    ]
+  },
+  players: state.players.map((player) => Object.assign({}, player, { graveyard: [] })),
+  log: []
+};
+const counterContext = Object.assign({}, context, { state: counterState });
+sandbox.window.MagicCommandEngine.applyCodexCommands("{\"commands\":[{\"type\":\"counterStack\",\"target\":\"Cultivate\"}]}", counterContext);
+assert.equal(counterState.game.stack.length, 1);
+assert.equal(counterState.game.stack[0].card, "Counterspell");
+assert.deepEqual(counterState.players[1].graveyard, [{ name: "Cultivate" }]);
+
 console.log("command-engine ok");
