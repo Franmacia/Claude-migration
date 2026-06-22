@@ -42,6 +42,18 @@
     ]
   },
   "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "cd \"C:/Users/fmaciaal/OneDrive - NTT DATA EMEAL/Documentos/TableTop Magic\" && CHANGED=$(git diff --name-only) && if [ -n \"$CHANGED\" ]; then git add -u && FILES=$(git diff --cached --name-only | head -5 | tr '\\n' ' ' | sed 's/ $//') && git commit -m \"auto: $FILES\"; fi",
+            "statusMessage": "Auto-commit..."
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "Write|Edit",

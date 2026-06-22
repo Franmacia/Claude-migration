@@ -1,46 +1,62 @@
 # TableTop Magic — reglas de trabajo
 
-> Este fichero lo autocarga **Claude Code** en cada sesión.
-> `AGENTS.md` (lo lee **Codex**) refleja estas mismas reglas.
-> El punto de guardado compartido entre ambas herramientas es `HANDOFF.md`.
+> Claude Code lo autocarga. `AGENTS.md` (Codex) refleja estas reglas. Punto de traspaso: `HANDOFF.md`.
 
-## Arranque eficiente (ahorrar tokens)
+## Arranque eficiente
 
 1. Leer **`HANDOFF.md`** primero.
-2. Si falta detalle, leer `context/README.md` (índice) y abrir **solo** el bloque necesario de `context/`.
-3. **No** leer `PROJECT_CONTEXT.md`: es legado/respaldo.
-4. Leer solo los módulos necesarios para la tarea concreta. No releer ficheros ya vistos.
-5. Responder en **español**.
+2. Si falta detalle: `context/README.md` (índice) → solo el bloque necesario.
+3. **No** leer `PROJECT_CONTEXT.md`: legado/respaldo.
+4. Responder en **español**.
 
-## App (arquitectura mínima)
+## Commands
 
-- App local `file://`: **sin npm, sin servidor, sin imports ES**, salvo decisión explícita de cambiar arquitectura.
-- `app/main.js` DOM/eventos/render/guardado · `app/rules-engine.js` turnos/fases/prioridad/pila · `app/library-search.js` búsqueda en biblioteca · `app/card-analyzer.js` índice local de efectos.
-- `database/cards.json` catálogo · `work/tabletop-state.json` estado.
-- Detalle completo de módulos en `context/app.md`.
+```bash
+node --check app/<archivo>.js   # validar sintaxis JS
+node tools/build-app-graph.js   # regenerar grafo de dependencias
+node tests/action-orchestrator.test.js   # suite TDD action-orchestrator
+node tests/card-rules.test.js            # suite TDD card-rules
+```
 
-## Edición y validación
+No hay build, no hay npm. App corre directamente en navegador vía `file://`.
 
-- Antes de editar un fichero existente: **comprobar y respetar su fin de línea** (LF salvo que el fichero ya use CRLF) y mantener indentación/estilo.
+## Structure
+
+- `app/main.js` — DOM, eventos, render, guardado
+- `app/rules-engine.js` — turnos, fases, prioridad, pila, acciones legales
+- `app/card-rules.js` — parser mana, canPayCost, isPermanent, detectAlternativeCosts (**cargado primero en index.html**)
+- `app/action-orchestrator.js` — fuente única de acciones legales (`listLegalActions`)
+- `app/library-search.js` — búsqueda en biblioteca, filtros, carrusel
+- `app/spell-resolver.js` — efectos de hechizos al resolver pila
+- `app/command-engine.js` — parsea comandos texto/JSON del motor/IA
+- `app/ai-rival.js` / `app/ai-style-prototype.js` — IA rival heurística y prototipo Claude
+- `database/cards.json` — catálogo de cartas
+- `work/tabletop-state.json` — estado de partida
+- Detalle completo: `@context/app.md`
+
+## Rules
+
+- **IMPORTANT:** App es `file://` — sin npm, sin servidor, sin imports ES. No cambiar arquitectura sin decisión explícita.
+- **IMPORTANT:** `card-rules.js` debe cargarse **antes** que cualquier otro módulo en `index.html`. Orden roto = `window.MagicCardRules` undefined en el resto.
+- `card-rules.js` es la fuente de verdad para `isPermanent`, `manaValue`, `parseCostSymbols`. No duplicar en otros módulos.
+- `action-orchestrator.listLegalActions` es la fuente de verdad para acciones legales. Migrar callers que calculen acciones por su cuenta.
+- Fin de línea: LF salvo que el fichero existente use CRLF. Respetar el del fichero.
 - Preferir `Edit` puntual sobre reescritura completa.
-- Validar JS tocado: `node --check app\<archivo>.js`.
-- Validar JSON tocado: parsear el archivo.
+- Validar JSON tocado: parsearlo.
+- Red: no usar automáticamente. Scryfall solo en consultas exactas y moderadas.
 
-## Red
+## Gotchas
 
-- **No** usar red automáticamente.
-- Scryfall solo en consultas exactas y moderadas si aportan valor. Nada de descargas masivas.
-
-## UX acordada
-
-- Detalle normal de carta por **hover/expansión**, no popups grandes.
-- Modal/carrusel solo para flujos complejos (p. ej. buscar en biblioteca).
-- No añadir botones nuevos si el flujo encaja en controles existentes.
+- **`cardEngineIndex` está vacío** hasta que el usuario exporte/guarde. `database/card-engine-index.json = {}` en repo limpio. No confiar en él como fuente de datos.
+- **Casting desde graveyard/exile requiere keywords** Oracle específicas (flashback, escape, jump-start... para graveyard; foretell, plot, suspend... para exile). Sin keyword → acción ilegal. Ver `zoneCastGate` en `action-orchestrator.js`.
+- **`parseCostSymbols` necesita regex estricto** `^[0-9]+$`. Sin él, símbolos vacíos producen `NaN` que propaga silencioso.
+- **API key de Anthropic NO va en el frontend** (guardarrail activo en `ai-style-prototype.js`). El prompt se copia al portapapeles para uso manual. Backend Spring futuro la gestionará.
+- **`moveCard` exige `card` o `index`** — nunca mover sin identificar la carta concreta.
+- **Tierras resuelven desde pila al campo de batalla**, no al cementerio. Bug histórico en `rules-engine.js` corregido vía `MagicCardRules.isPermanent`.
 
 ## Spec antes de implementar (features complejas)
 
-Aplicar cuando la feature toca >2 módulos O cambia flujo de juego (prioridad, pila, IA, validación de mana).
-Escribir la spec en el chat **antes de tocar código**. Formato obligatorio:
+Aplicar cuando la feature toca >2 módulos O cambia flujo de juego.
 
 ```
 PROBLEMA: qué falla o falta (1 línea)
@@ -50,19 +66,24 @@ EDGE CASES: ≤3 casos límite clave
 ÉXITO: condición verificable de que funciona
 ```
 
-Si la spec revela ambigüedad → resolver con el usuario antes de continuar.
-Features triviales (bugfix puntual, texto, estilo) → sin spec, directo al código.
+Features triviales (bugfix puntual, texto, estilo) → directo al código.
+
+## UX acordada
+
+- Detalle de carta por hover/expansión, no popups grandes.
+- Modal/carrusel solo para flujos complejos (buscar en biblioteca).
+- No añadir botones nuevos si el flujo encaja en controles existentes.
 
 ## Al terminar la sesión
 
-- Actualizar `HANDOFF.md` con el estado y los próximos pasos (es el traspaso para la siguiente sesión, sea Codex o Claude).
+- Actualizar `HANDOFF.md` con estado y próximos pasos.
 
 ## graphify
 
-This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+This project has a knowledge graph at `graphify-out/`.
 
-Rules:
-- For codebase questions, first run `graphify query "<question>"` when graphify-out/graph.json exists. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
-- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
-- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- Codebase questions → `graphify query "<question>"` first.
+- Relationships → `graphify path "<A>" "<B>"`.
+- Concepts → `graphify explain "<concept>"`.
+- After editing code → `graphify update .` to keep graph current.
+- Broad review → `graphify-out/GRAPH_REPORT.md` (último recurso).
