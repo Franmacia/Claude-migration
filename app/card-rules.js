@@ -55,6 +55,106 @@
     return null;
   }
 
+  // ── Costes y pool de mana ─────────────────────────────────────────
+  // Pool serializado como string de letras WUBRGC (ej: "WWUR" = WW + U + R).
+
+  function parseManaPool(str) {
+    const pool = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
+    for (const ch of String(str || "").toUpperCase()) {
+      if (Object.prototype.hasOwnProperty.call(pool, ch)) pool[ch]++;
+    }
+    return pool;
+  }
+
+  function serializePool(pool) {
+    return ["C", "G", "R", "B", "U", "W"]
+      .flatMap((color) => Array(pool[color] || 0).fill(color))
+      .join("");
+  }
+
+  // Devuelve { generic, colored, hybrid, hasX, phyrexian }.
+  // hasX: si el coste tiene {X}, el llamante debe resolver el valor de X aparte.
+  // phyrexian: cuenta como coloured pero puede pagarse con 2 vidas (no implementado aqui).
+  function parseCostSymbols(costString) {
+    const symbols = (String(costString || "").match(/\{([^}]+)\}/g) || [])
+      .map((m) => m.replace(/[{}]/g, "").toUpperCase());
+    let generic = 0;
+    const colored = [];
+    const hybrid = [];
+    let hasX = false;
+    let phyrexian = 0;
+    for (const sym of symbols) {
+      if (sym === "X") { hasX = true; continue; }
+      if (!isNaN(sym)) { generic += parseInt(sym, 10); continue; }
+      if (sym.endsWith("/P")) {
+        const base = sym.slice(0, -2);
+        if ("WUBRGC".includes(base)) colored.push(base);
+        phyrexian += 1;
+        continue;
+      }
+      if (sym.includes("/")) {
+        const opts = sym.split("/").filter((s) => "WUBRGC".includes(s));
+        if (opts.length) hybrid.push(opts);
+        continue;
+      }
+      if ("WUBRGC".includes(sym)) colored.push(sym);
+    }
+    return { generic, colored, hybrid, hasX, phyrexian };
+  }
+
+  // Check sin mutar. xValue = entero a aplicar si hasX (default 0).
+  function canPayCost(poolStr, costString, xValue) {
+    const pool = parseManaPool(poolStr);
+    const parts = parseCostSymbols(costString);
+    for (const sym of parts.colored) {
+      if (pool[sym] > 0) pool[sym]--; else return false;
+    }
+    for (const opts of parts.hybrid) {
+      const pick = opts.find((c) => pool[c] > 0);
+      if (!pick) return false;
+      pool[pick]--;
+    }
+    const totalLeft = Object.values(pool).reduce((a, b) => a + b, 0);
+    const generic = parts.generic + (parts.hasX ? Math.max(0, xValue | 0) : 0);
+    return totalLeft >= generic;
+  }
+
+  // Devuelve string pool restante tras pagar. No verifica; usa canPayCost antes.
+  function spendCost(poolStr, costString, xValue) {
+    const pool = parseManaPool(poolStr);
+    const parts = parseCostSymbols(costString);
+    for (const sym of parts.colored) if (pool[sym] > 0) pool[sym]--;
+    for (const opts of parts.hybrid) {
+      const pick = opts.find((c) => pool[c] > 0);
+      if (pick) pool[pick]--;
+    }
+    let remaining = parts.generic + (parts.hasX ? Math.max(0, xValue | 0) : 0);
+    for (const color of ["C", "G", "R", "B", "U", "W"]) {
+      while (remaining > 0 && pool[color] > 0) { pool[color]--; remaining--; }
+    }
+    return serializePool(pool);
+  }
+
+  // Detecta costes alternativos en oracle: kicker, additional, flashback, etc.
+  // Devuelve array [{kind, cost, raw}]. Codex usa esto para UI de opciones.
+  function detectAlternativeCosts(cardData) {
+    const oracle = String((cardData && cardData.oracle_text) || "");
+    const out = [];
+    const patterns = [
+      { kind: "kicker", re: /\bkicker\s+((?:\{[^}]+\})+)/gi },
+      { kind: "flashback", re: /\bflashback\s+((?:\{[^}]+\})+)/gi },
+      { kind: "buyback", re: /\bbuyback\s+((?:\{[^}]+\})+)/gi },
+      { kind: "overload", re: /\boverload\s+((?:\{[^}]+\})+)/gi },
+      { kind: "entwine", re: /\bentwine\s+((?:\{[^}]+\})+)/gi },
+      { kind: "additional", re: /as an additional cost[^.]*?((?:\{[^}]+\})+)/gi }
+    ];
+    patterns.forEach(({ kind, re }) => {
+      let m;
+      while ((m = re.exec(oracle)) !== null) out.push({ kind, cost: m[1], raw: m[0] });
+    });
+    return out;
+  }
+
   function chooseManaColor(options, sourceName, chooseColor) {
     if (typeof chooseColor !== "function") return options[0] || null;
     const choice = String(chooseColor(options, sourceName) || "").toUpperCase();
@@ -66,6 +166,11 @@
     isPermanent,
     manaValue,
     hasManaAbility,
-    manaProduction
+    manaProduction,
+    parseManaPool,
+    parseCostSymbols,
+    canPayCost,
+    spendCost,
+    detectAlternativeCosts
   };
 })();

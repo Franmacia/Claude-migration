@@ -610,18 +610,21 @@
     const name = (cardEntry && cardEntry.name) ? cardEntry.name : cardEntry;
     const data = hydrateCardData(name);
     // Mana cost check
+    let xValue = 0;
     if (data.mana_cost) {
-      const canPay = checkManaCost(user, data.mana_cost);
+      const parts = window.MagicCardRules.parseCostSymbols(data.mana_cost);
+      if (parts.hasX) xValue = promptXValue(name);
+      const canPay = checkManaCost(user, data.mana_cost, xValue);
       if (!canPay) {
-        const proceed = window.confirm(name + " cuesta " + data.mana_cost + "\nPool actual: " + (user.manaOpen || "vacío") + "\nNo tienes suficiente mana. ¿Continuar de todas formas?");
+        const proceed = window.confirm(name + " cuesta " + data.mana_cost + (xValue ? " (X=" + xValue + ")" : "") + "\nPool actual: " + (user.manaOpen || "vacío") + "\nNo tienes suficiente mana. ¿Continuar de todas formas?");
         if (!proceed) return;
       } else {
-        deductManaCost(user, data.mana_cost);
+        deductManaCost(user, data.mana_cost, xValue);
       }
     }
     const removed = removeEngineZoneCard(user, zone, index);
-    const target = promptTargetText("Objetivo o nota para " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : ""), data);
-    pushToStack({ id: cryptoId(), controllerId: user.id, card: name, target: target || "", fromZone: zone, castMode: mode || "normal" });
+    const target = promptTargetText("Objetivo o nota para " + name + (data.mana_cost ? " (" + data.mana_cost + (xValue ? " X=" + xValue : "") + ")" : ""), data);
+    pushToStack({ id: cryptoId(), controllerId: user.id, card: name, target: target || "", fromZone: zone, castMode: mode || "normal", xValue: xValue });
     registerSeen(name, user.name, "stack", "Lanzada desde " + zone + " por el motor.");
     state.log.unshift({ time: stamp(), text: user.name + " lanza " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : "") + " desde " + zone + "." });
   }
@@ -655,60 +658,18 @@
     return options.includes(choice) ? choice : options[0];
   }
 
-  function parseManaPool(str) {
-    const pool = { W: 0, U: 0, B: 0, R: 0, G: 0, C: 0 };
-    for (const ch of (str || "").toUpperCase()) {
-      if (pool.hasOwnProperty(ch)) pool[ch]++;
-    }
-    return pool;
+  function promptXValue(cardName) {
+    const raw = window.prompt(cardName + " tiene coste {X}. ¿Valor de X?", "0");
+    const n = parseInt(raw, 10);
+    return Number.isFinite(n) && n >= 0 ? n : 0;
   }
 
-  function parseCostSymbols(costString) {
-    const symbols = ((costString || "").match(/\{([^}]+)\}/g) || []).map((m) => m.replace(/[{}]/g, "").toUpperCase());
-    let generic = 0;
-    const colored = [];
-    const hybrid = [];
-    for (const sym of symbols) {
-      if (sym === "X") continue;
-      if (!isNaN(sym)) { generic += parseInt(sym); continue; }
-      if (sym.includes("/")) {
-        const opts = sym.split("/").filter((s) => "WUBRGC".includes(s));
-        if (opts.length) hybrid.push(opts);
-        continue;
-      }
-      if ("WUBRGC".includes(sym)) colored.push(sym);
-    }
-    return { generic, colored, hybrid };
+  function checkManaCost(player, costString, xValue) {
+    return window.MagicCardRules.canPayCost(player.manaOpen || "", costString, xValue || 0);
   }
 
-  function checkManaCost(player, costString) {
-    const pool = parseManaPool(player.manaOpen || "");
-    const { generic, colored, hybrid } = parseCostSymbols(costString);
-    for (const sym of colored) {
-      if (pool[sym] > 0) pool[sym]--; else return false;
-    }
-    for (const opts of hybrid) {
-      const pick = opts.find((c) => pool[c] > 0);
-      if (!pick) return false;
-      pool[pick]--;
-    }
-    const totalLeft = Object.values(pool).reduce((a, b) => a + b, 0);
-    return totalLeft >= generic;
-  }
-
-  function deductManaCost(player, costString) {
-    const pool = parseManaPool(player.manaOpen || "");
-    const { generic, colored, hybrid } = parseCostSymbols(costString);
-    let remaining = generic;
-    for (const sym of colored) if (pool[sym] > 0) pool[sym]--;
-    for (const opts of hybrid) {
-      const pick = opts.find((c) => pool[c] > 0);
-      if (pick) pool[pick]--;
-    }
-    for (const color of ["C", "G", "R", "B", "U", "W"]) {
-      while (remaining > 0 && pool[color] > 0) { pool[color]--; remaining--; }
-    }
-    player.manaOpen = Object.entries(pool).flatMap(([s, n]) => Array(n).fill(s)).join("");
+  function deductManaCost(player, costString, xValue) {
+    player.manaOpen = window.MagicCardRules.spendCost(player.manaOpen || "", costString, xValue || 0);
   }
   // ──────────────────────────────────────────────────────────────────
 
