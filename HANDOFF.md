@@ -174,19 +174,28 @@ Pendiente tecnico, por prioridad:
      (mostrar lista, sumar al coste base si elige). Hook: `MagicCardRules.detectAlternativeCosts`.
    - **Codex pendiente:** mostrar X en log de pila ("Lanza Fireball con X=3").
 
-3. **M7 — IA rival fina** (ya hay base):
+3. **action-orchestrator seam (use-now)** — commit pendiente:
+   - `app/action-orchestrator.js`: `MagicActionOrchestrator.listLegalActions(state, actorId, context)`.
+   - Devuelve `[{ id, type, label, source, sourceIndex, canAfford, manaCost }]`.
+   - Tests TDD en `tests/action-orchestrator.test.js` (10 casos).
+   - **Migracion pendiente:**
+     - `rules-engine.playablePlayerActions` -> consumir listLegalActions.
+     - `ai-rival.decideHeuristic` -> consumir listLegalActions y filtrar por canAfford.
+     - `ai-style-prototype` -> incluir lista de acciones legales en el packet IA.
+
+4. **M7 — IA rival fina** (ya hay base):
    - Combat basico, draw, auto-pass OK.
    - Pendiente: heuristica para responder a pila (contraspell, removal),
      timing instant-speed, no jugar tierras suboptimo, threat assessment
      real (no solo conteo).
    - Reparto: Claude motor decision; Codex comandos JSON.
 
-4. **M5 — Filtros complejos en busqueda de biblioteca** (`library-search.js`):
+5. **M5 — Filtros complejos en busqueda de biblioteca** (`library-search.js`):
    - Chaos Warp completo: shuffle permanente + reveal top + poner en campo.
    - Filtros "mana value >= N lands", "different names", "up to X".
    - Efectos multijugador: oponente busca / cada jugador busca.
 
-5. **Prototipo F4 (IA imita estilo) en la app JS actual** — antes de montar infra Spring.
+6. **Prototipo F4 (IA imita estilo) en la app JS actual** — antes de montar infra Spring.
    - Serializar `tabletop-state.json` como contexto para Claude API.
    - Prompt: "Juega como [rival] con este estilo conocido. Estado actual: {...}. Devuelve accion JSON."
    - Valida viabilidad antes de invertir en backend nuevo.

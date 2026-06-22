@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "generated_at": "2026-06-22T18:38:04.692Z",
+  "generated_at": "2026-06-22T21:57:37.830Z",
   "source": "tools/build-app-graph.js",
   "purpose": "Token-light architecture graph for Codex/Claude orchestration.",
   "notes": "modules[].depends_on/uses_symbols/exports auto-detectados via window.Magic* en el codigo. role/open_when son spec manual. depends_on refleja enlace REAL en runtime, no dependencias conceptuales.",
@@ -113,6 +113,26 @@
       ],
       "exports": [
         "MagicLibrarySearch"
+      ]
+    },
+    {
+      "id": "action-orchestrator",
+      "file": "app/action-orchestrator.js",
+      "role": "lista unica de acciones legales para actor X (UI, IA rival, agente estilo)",
+      "open_when": [
+        "legal actions",
+        "que puede hacer el rival",
+        "que botones mostrar",
+        "agente IA elige accion"
+      ],
+      "depends_on": [
+        "card-rules"
+      ],
+      "uses_symbols": [
+        "MagicCardRules"
+      ],
+      "exports": [
+        "MagicActionOrchestrator"
       ]
     },
     {
@@ -252,16 +272,17 @@
     },
     {
       "id": "action-seam",
-      "status": "missing",
-      "interface": "MagicActionOrchestrator.listLegalActions(state, actorId)",
+      "status": "use-now",
+      "interface": "MagicActionOrchestrator.listLegalActions(state, actorId, context)",
       "modules": [
+        "action-orchestrator",
         "rules-engine",
         "ai-rival",
         "ai-style-prototype",
         "main"
       ],
       "purpose": "Unificar acciones legales para UI, rival heuristico y agente IA.",
-      "next": "Crear app/action-orchestrator.js con TDD."
+      "next": "Migrar callers (rules-engine.playablePlayerActions, ai-rival heuristica) a consumir esta lista."
     },
     {
       "id": "card-semantics-seam",
@@ -350,5 +371,5 @@
   "drift": {
     "orphan_symbols": []
   },
-  "top_recommendation": "Create app/action-orchestrator.js so agents choose from legal action ids instead of reasoning from raw state."
+  "top_recommendation": "Migrar rules-engine.playablePlayerActions y ai-rival a consumir MagicActionOrchestrator.listLegalActions; descargar main.js de logica duplicada."
 }

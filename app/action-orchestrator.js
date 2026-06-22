@@ -1,0 +1,129 @@
+(function () {
+  "use strict";
+
+  // Unica fuente de verdad de "acciones legales para actor X ahora".
+  // Antes la logica vivia duplicada en rules-engine (UI) y ai-rival (heuristica)
+  // y main.js (botones). Centralizar evita drift y facilita que el agente IA
+  // elija de una lista en vez de razonar sobre estado bruto.
+  //
+  // Cada accion devuelta:
+  //   { id, type, label, source?, sourceIndex?, canAfford?, manaCost?, requires? }
+  // type ∈ { engineStart, resolveTopStack, passPriority, advancePhase,
+  //          playLand, castSpell, activateAbility }
+
+  function listLegalActions(state, actorId, context) {
+    const out = [];
+    if (!state || !state.game) return out;
+
+    if (state.game.status !== "in_progress") {
+      out.push({ id: "engineStart", type: "engineStart", label: "Empezar partida" });
+      return out;
+    }
+
+    const actor = (state.players || []).find((p) => p.id === actorId);
+    if (!actor) return out;
+    if (state.game.priorityPlayerId !== actorId) return out;
+
+    const stackTop = state.game.stack && state.game.stack.length
+      ? state.game.stack[state.game.stack.length - 1] : null;
+    const phase = state.game.phase || "";
+    const isMain = phase === "Main 1" || phase === "Main 2";
+    const stackEmpty = !stackTop;
+    const sorcerySpeed = isMain && stackEmpty && state.game.activePlayerId === actorId;
+    const turnKey = state.game.turn + "::" + state.game.activePlayerId;
+    const landDone = state.game.landPlayedKey === turnKey;
+
+    if (stackTop) {
+      out.push({ id: "engineResolveTop", type: "resolveTopStack", label: "Resolver pila" });
+    }
+    out.push({ id: "enginePassPriority", type: "passPriority", label: "Pasar prioridad" });
+    if (stackEmpty) {
+      out.push({ id: "engineAdvancePhase", type: "advancePhase", label: "Avanzar fase" });
+    }
+
+    addZoneSpellActions(out, actor, "hand", context, sorcerySpeed, landDone);
+    addZoneSpellActions(out, actor, "graveyard", context, sorcerySpeed, landDone);
+    addZoneSpellActions(out, actor, "exile", context, sorcerySpeed, landDone);
+    addZoneSpellActions(out, actor, "commandZone", context, sorcerySpeed, landDone);
+    addActivatedAbilities(out, actor, context, sorcerySpeed);
+
+    return out;
+  }
+
+  function addZoneSpellActions(out, actor, zone, context, sorcerySpeed, landDone) {
+    const cards = actor[zone];
+    if (!Array.isArray(cards)) return;
+    cards.forEach((entry, index) => {
+      const data = hydrate(context, entry);
+      const types = Array.isArray(data.card_types) ? data.card_types : [];
+      const oracle = String(data.oracle_text || "").toLowerCase();
+      const rules = window.MagicCardRules;
+      const isLand = types.includes("Land");
+      const isPermanent = rules ? rules.isPermanent(types) : false;
+      const isInstantSpeed = types.includes("Instant") || /\bflash\b|\bdestello\b/.test(oracle);
+      const knownSpell = types.includes("Sorcery") || types.includes("Instant") || isPermanent;
+
+      if (isLand) {
+        if (zone === "hand" && sorcerySpeed && !landDone) {
+          out.push({
+            id: "enginePlayLand:" + index,
+            type: "playLand",
+            label: "Jugar tierra: " + (data.name || "?"),
+            source: "hand",
+            sourceIndex: index
+          });
+        }
+        return;
+      }
+
+      if (!knownSpell) return;
+      const canCastNow = isInstantSpeed || sorcerySpeed;
+      if (!canCastNow) return;
+
+      const cost = data.mana_cost || "";
+      const canAfford = cost && rules
+        ? rules.canPayCost(actor.manaOpen || "", cost, 0)
+        : true;
+
+      out.push({
+        id: "engineCastZone:" + zone + ":" + index + ":normal",
+        type: "castSpell",
+        label: "Lanzar: " + (data.name || "?"),
+        source: zone,
+        sourceIndex: index,
+        manaCost: cost,
+        canAfford: canAfford
+      });
+    });
+  }
+
+  function addActivatedAbilities(out, actor, context, sorcerySpeed) {
+    const cards = actor.battlefield;
+    if (!Array.isArray(cards)) return;
+    cards.forEach((entry, index) => {
+      const data = hydrate(context, entry);
+      const oracle = String(data.oracle_text || "");
+      // Heuristica: ":" en oracle = habilidad activada candidata.
+      if (!oracle.includes(":")) return;
+      // No diferencia mana abilities de otras; quien consuma decide cuando.
+      out.push({
+        id: "engineActivateZone:battlefield:" + index + ":ability",
+        type: "activateAbility",
+        label: "Activar: " + (data.name || "?"),
+        source: "battlefield",
+        sourceIndex: index,
+        requires: sorcerySpeed ? "sorcery-or-instant" : "instant-only"
+      });
+    });
+  }
+
+  function hydrate(context, value) {
+    if (context && typeof context.hydrateCardData === "function") {
+      return context.hydrateCardData(value) || {};
+    }
+    if (value && typeof value === "object") return value;
+    return { name: value };
+  }
+
+  window.MagicActionOrchestrator = { listLegalActions };
+})();
