@@ -126,7 +126,13 @@ Pendiente tecnico, por prioridad:
 
 ### Proximas tareas (por prioridad, para Codex)
 
-0. **M6 — Prioridad/pila automatica** (EN CURSO, reparto Claude+Codex).
+0. ~~**M6 — Prioridad/pila automatica**~~ HECHO (commit 55696b9):
+   - State machine ya estaba (priorityPassCount + reset en pushToStack/resolveTop/advancePhase).
+   - Claude anadio fila "Ventana X/N" en panel motor (rules-engine.windowText).
+   - Claude anadio reset defensivo en advanceTurn.
+   - Auto-pass rival via ai-rival.decide ya retornaba passPriority.
+
+   Spec original (referencia):
 
    Spec:
    - PROBLEMA: `passPriority` resuelve pila si "todos pasan" pero no hay
@@ -155,13 +161,30 @@ Pendiente tecnico, por prioridad:
    Orden sugerido: Claude commitea state machine + hook primero;
    Codex enchufa comandos y UI sobre esa base. Coordinar via HANDOFF.
 
-1. **Grafo de orquestacion (Codex en curso)** — DECISION: vive en el repo,
-   NO en el vault. El vault es local de Fran y no se distribuye.
-   - Mover generador y artefacto a `tools/` + `database/app-graph.json`
-     (o reusar `database/card-engine-index.json` que esta vacio).
-   - Vault puede leer/espejar el grafo, pero la fuente de verdad es el repo.
+1. ~~**Grafo de orquestacion en repo**~~ HECHO (commit 61a5026):
+   `database/app-graph.json` + `tools/build-app-graph.js`. Fuente de verdad
+   en repo. Vault puede espejar para navegacion personal de Fran.
 
-2. **Prototipo F4 (IA imita estilo) en la app JS actual** — antes de montar infra Spring.
+2. **M8 — Validacion de mana/costes (cerrar)**:
+   - Hecho: hybrid, Phyrexian, dual lands prompt single color (commits
+     ef9fcbd, 924, 55696b9).
+   - Pendiente: parser abierto de costes alternativos (kicker, additional,
+     X variable) + check aproximado pre-lanzamiento que avise si no llega.
+   - Reparto sugerido: Claude parser/heuristica; Codex UI prompt + log.
+
+3. **M7 — IA rival fina** (ya hay base):
+   - Combat basico, draw, auto-pass OK.
+   - Pendiente: heuristica para responder a pila (contraspell, removal),
+     timing instant-speed, no jugar tierras suboptimo, threat assessment
+     real (no solo conteo).
+   - Reparto: Claude motor decision; Codex comandos JSON.
+
+4. **M5 — Filtros complejos en busqueda de biblioteca** (`library-search.js`):
+   - Chaos Warp completo: shuffle permanente + reveal top + poner en campo.
+   - Filtros "mana value >= N lands", "different names", "up to X".
+   - Efectos multijugador: oponente busca / cada jugador busca.
+
+5. **Prototipo F4 (IA imita estilo) en la app JS actual** — antes de montar infra Spring.
    - Serializar `tabletop-state.json` como contexto para Claude API.
    - Prompt: "Juega como [rival] con este estilo conocido. Estado actual: {...}. Devuelve accion JSON."
    - Valida viabilidad antes de invertir en backend nuevo.
@@ -169,13 +192,6 @@ Pendiente tecnico, por prioridad:
    - `app/command-engine.js` acepta respuestas JSON con wrapper/fence markdown, texto alrededor, comando unico, alias `pass`/`enginePassPriority` y aplica `commands`.
    - Guardarrail: el prompt manual prohibe mover cartas desde mano/biblioteca; `moveCard` exige `card` o `index`.
    - Limitacion consciente: prompt manual oculta manos; backend Spring futuro podra enviar mano privada del actor a Claude sin exponer API key en navegador.
-3. **M5 — Filtros complejos en busqueda de biblioteca** (`library-search.js`):
-   - Chaos Warp completo: shuffle permanente + reveal top + poner en campo.
-   - Filtros "mana value >= N lands", "different names", "up to X".
-   - Efectos multijugador: oponente busca / cada jugador busca.
-4. **M8 — Validacion de mana/costes**: parseo abierto + check aproximado antes de lanzar.
-5. **M7 — IA de rivales** (mejora actual, no confundir con F4): motor de decision
-   ligero para acciones legales sin revelar info oculta. Codex genera comandos JSON.
 
 ## UX acordada
 
