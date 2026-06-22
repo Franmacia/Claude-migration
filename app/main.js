@@ -214,6 +214,35 @@
     return value === null ? null : value.trim();
   }
 
+  function promptTargetText(message, data) {
+    const options = targetOptionsFor(data);
+    if (!options.length) return promptText(message, "");
+    const value = promptText(
+      message + "\n" + options.map((option, index) => (index + 1) + ". " + option).join("\n") + "\n\nNumero o texto libre",
+      options[0]
+    );
+    const index = Number(value);
+    if (Number.isInteger(index) && index >= 1 && index <= options.length) return options[index - 1];
+    return value;
+  }
+
+  function targetOptionsFor(data) {
+    const oracle = String((data && data.oracle_text) || "").toLowerCase();
+    const options = [];
+    if (/counter target .*spell|counter target spell/.test(oracle)) {
+      state.game.stack.slice().reverse().forEach((entry) => options.push(entry.card));
+    }
+    if (/target (player|opponent)|each opponent/.test(oracle)) {
+      state.players.forEach((player) => options.push(player.name));
+    }
+    if (/target (creature|permanent|artifact|enchantment|planeswalker|land)|any target/.test(oracle)) {
+      state.players.forEach((player) => {
+        (player.battlefield || []).forEach((permanent) => options.push(permanent.name || permanent));
+      });
+    }
+    return options.filter((option, index) => option && options.indexOf(option) === index);
+  }
+
   const parseDecklist = window.MagicDeckEngine.parseDecklist;
 
   function applyDeckToPlayer(player, parsed, filename) {
@@ -463,6 +492,7 @@
       const active = playerById(state.game.activePlayerId);
       if (active) {
         drawCards(active, 1);
+        state.game.turnDrawnKey = window.MagicRulesEngine.drawTurnKey(state);
         state.log.unshift({ time: stamp(), text: active.name + " roba 1 carta (robo automático)." });
       }
     }
@@ -588,7 +618,7 @@
       }
     }
     const removed = removeEngineZoneCard(user, zone, index);
-    const target = promptText("Objetivo o nota para " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : ""), "");
+    const target = promptTargetText("Objetivo o nota para " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : ""), data);
     pushToStack({ id: cryptoId(), controllerId: user.id, card: name, target: target || "", fromZone: zone, castMode: mode || "normal" });
     registerSeen(name, user.name, "stack", "Lanzada desde " + zone + " por el motor.");
     state.log.unshift({ time: stamp(), text: user.name + " lanza " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : "") + " desde " + zone + "." });
@@ -599,7 +629,7 @@
     if (!user || !user[zone] || !user[zone][index]) return;
     const source = user[zone][index];
     const name = source.name || source;
-    const target = promptText("Objetivo o nota para habilidad de " + name, "");
+    const target = promptTargetText("Objetivo o nota para habilidad de " + name, hydrateCardData(name));
     pushToStack({
       id: cryptoId(),
       controllerId: user.id,
@@ -617,16 +647,21 @@
   function landManaProduction(data) {
     if (!data || !(data.card_types || []).includes("Land")) return null;
     const basicMap = { Forest: "G", Island: "U", Mountain: "R", Plains: "W", Swamp: "B" };
-    for (const sub of (data.subtypes || [])) {
-      if (basicMap[sub]) return basicMap[sub];
-    }
+    const basicColors = (data.subtypes || []).map((s) => basicMap[s]).filter(Boolean);
+    if (basicColors.length > 1) return promptColorChoice(basicColors, data.name); // dual basic land
+    if (basicColors.length === 1) return basicColors[0];
     const oracle = (data.oracle_text || "").toLowerCase();
     const dual = oracle.match(/add \{([wubrgc])\} or \{([wubrgc])\}/);
-    if (dual) return dual[1].toUpperCase(); // produces one color per tap; player picks visually
+    if (dual) return promptColorChoice([dual[1].toUpperCase(), dual[2].toUpperCase()], data.name);
     const single = oracle.match(/add \{([wubrgc])\}/);
     if (single) return single[1].toUpperCase();
-    if (/add one mana of any color/.test(oracle)) return "WUBRGC";
+    if (/add one mana of any color/.test(oracle)) return promptColorChoice(["W","U","B","R","G"], data.name);
     return null;
+  }
+
+  function promptColorChoice(options, landName) {
+    const choice = (window.prompt("¿Qué color produce " + landName + "? (" + options.join("/") + ")", options[0]) || "").toUpperCase();
+    return options.includes(choice) ? choice : options[0];
   }
 
   function parseManaPool(str) {
@@ -637,14 +672,34 @@
     return pool;
   }
 
+  function parseCostSymbols(costString) {
+    const symbols = ((costString || "").match(/\{([^}]+)\}/g) || []).map((m) => m.replace(/[{}]/g, "").toUpperCase());
+    let generic = 0;
+    const colored = [];
+    const hybrid = [];
+    for (const sym of symbols) {
+      if (sym === "X") continue;
+      if (!isNaN(sym)) { generic += parseInt(sym); continue; }
+      if (sym.includes("/")) {
+        const opts = sym.split("/").filter((s) => "WUBRGC".includes(s));
+        if (opts.length) hybrid.push(opts);
+        continue;
+      }
+      if ("WUBRGC".includes(sym)) colored.push(sym);
+    }
+    return { generic, colored, hybrid };
+  }
+
   function checkManaCost(player, costString) {
     const pool = parseManaPool(player.manaOpen || "");
-    let generic = 0;
-    for (const m of ((costString || "").match(/\{([^}]+)\}/g) || [])) {
-      const sym = m.replace(/[{}]/g, "").toUpperCase();
-      if (!isNaN(sym)) { generic += parseInt(sym); continue; }
-      if (sym === "X") continue;
-      if (pool.hasOwnProperty(sym)) { pool[sym]--; if (pool[sym] < 0) return false; }
+    const { generic, colored, hybrid } = parseCostSymbols(costString);
+    for (const sym of colored) {
+      if (pool[sym] > 0) pool[sym]--; else return false;
+    }
+    for (const opts of hybrid) {
+      const pick = opts.find((c) => pool[c] > 0);
+      if (!pick) return false;
+      pool[pick]--;
     }
     const totalLeft = Object.values(pool).reduce((a, b) => a + b, 0);
     return totalLeft >= generic;
@@ -652,15 +707,15 @@
 
   function deductManaCost(player, costString) {
     const pool = parseManaPool(player.manaOpen || "");
-    let generic = 0;
-    for (const m of ((costString || "").match(/\{([^}]+)\}/g) || [])) {
-      const sym = m.replace(/[{}]/g, "").toUpperCase();
-      if (!isNaN(sym)) { generic += parseInt(sym); continue; }
-      if (sym === "X") continue;
-      if (pool.hasOwnProperty(sym)) pool[sym] = Math.max(0, pool[sym] - 1);
+    const { generic, colored, hybrid } = parseCostSymbols(costString);
+    let remaining = generic;
+    for (const sym of colored) if (pool[sym] > 0) pool[sym]--;
+    for (const opts of hybrid) {
+      const pick = opts.find((c) => pool[c] > 0);
+      if (pick) pool[pick]--;
     }
     for (const color of ["C", "G", "R", "B", "U", "W"]) {
-      while (generic > 0 && pool[color] > 0) { pool[color]--; generic--; }
+      while (remaining > 0 && pool[color] > 0) { pool[color]--; remaining--; }
     }
     player.manaOpen = Object.entries(pool).flatMap(([s, n]) => Array(n).fill(s)).join("");
   }
@@ -1490,7 +1545,7 @@
         });
         return;
       }
-      const target = promptText("Objetivo o nota para habilidad de " + data.name, "");
+      const target = promptTargetText("Objetivo o nota para habilidad de " + data.name, data);
       mutate(() => {
         pushToStack({
           id: cryptoId(),
@@ -1535,7 +1590,7 @@
           shouldDeduct = true;
         }
       }
-      const target = promptText("Objetivo o nota para " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : ""), "");
+      const target = promptTargetText("Objetivo o nota para " + name + (data.mana_cost ? " (" + data.mana_cost + ")" : ""), data);
       mutate(() => {
         if (shouldDeduct) deductManaCost(player, data.mana_cost);
         player.hand.splice(index, 1);
@@ -1699,7 +1754,7 @@
     const player = state.players.find((candidate) => candidate.name.toLowerCase() === controllerName.toLowerCase()) || playerById(state.game.priorityPlayerId);
     const name = promptText("Carta u objeto en pila", "");
     if (!name) return;
-    const target = promptText("Objetivo o nota", "");
+    const target = promptTargetText("Objetivo o nota", hydrateCardData(name));
     mutate(() => {
       pushToStack({ id: cryptoId(), controllerId: player.id, card: name, target: target || "" });
       registerSeen(name, player.name, "stack", "");
