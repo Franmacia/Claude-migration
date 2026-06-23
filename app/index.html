@@ -186,10 +186,28 @@
     </section>
   </div>
 
+  <div id="alternativeCostModal" class="alternative-cost-modal" hidden>
+    <div class="alternative-cost-backdrop" data-alternative-cost-cancel="true"></div>
+    <section class="alternative-cost-panel">
+      <div class="alternative-cost-head">
+        <div>
+          <h2 id="alternativeCostTitle">Costes alternativos</h2>
+          <p id="alternativeCostSummary"></p>
+        </div>
+        <button id="alternativeCostCloseBtn" type="button" title="Cancelar">✕</button>
+      </div>
+      <div id="alternativeCostOptions" class="alternative-cost-options"></div>
+      <div class="alternative-cost-foot">
+        <button id="alternativeCostCancelBtn" type="button">Lanzar sin extras</button>
+        <button id="alternativeCostApplyBtn" class="primary" type="button">Lanzar con costes seleccionados</button>
+      </div>
+    </section>
+  </div>
+
   <input id="fileInput" type="file" accept="application/json,.json" hidden>
   <input id="deckInput" type="file" accept=".txt,text/plain" hidden>
   <script>
-    (function(){var v="?v="+Date.now();["card-rules.js","card-database.js","card-ui.js","deck-engine.js","state-core.js","command-engine.js","rules-engine.js","card-analyzer.js","library-search.js","action-orchestrator.js","ai-style-prototype.js","ai-rival.js","spell-resolver.js","main.js"].forEach(function(s){document.write('<script src="'+s+v+'"><\/script>');});})();
+    (function(){var v="?v="+Date.now();["error-handler.js","card-rules.js","card-database.js","card-ui.js","deck-engine.js","state-core.js","command-engine.js","rules-engine.js","card-analyzer.js","library-search.js","action-orchestrator.js","ai-style-prototype.js","ai-rival.js","spell-resolver.js","card-engine-indexer.js","state-controller.js","renderer.js","ui-controller.js","main.js"].forEach(function(s){document.write('<script src="'+s+v+'"><\/script>');});})();
   </script>
 </body>
 </html>

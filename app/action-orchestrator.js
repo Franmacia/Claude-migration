@@ -33,16 +33,37 @@
     const turnKey = state.game.turn + "::" + state.game.activePlayerId;
     const landDone = state.game.landPlayedKey === turnKey;
 
+    // Acciones básicas del motor
     out.push({ id: "enginePassPriority", type: "passPriority", label: "Pasar prioridad" });
     if (stackEmpty) {
       out.push({ id: "engineAdvancePhase", type: "advancePhase", label: "Avanzar fase" });
     }
 
+    // Robo de turno automático si no se ha hecho
+    if (phase === "Draw" && actor.id === state.game.activePlayerId) {
+      const drawTurnKey = state.game.turn + "::" + actor.id;
+      if (state.game.turnDrawnKey !== drawTurnKey) {
+        out.push({ 
+          id: "engineDrawTurn", 
+          type: "drawCard", 
+          label: "Robo de turno", 
+          source: "deck",
+          description: actor.name + " roba una carta."
+        });
+      }
+    }
+
+    // Acciones de zonas (mano, cementerio, exilio, zona de mando)
     addZoneSpellActions(out, actor, "hand", context, sorcerySpeed, landDone);
     addZoneSpellActions(out, actor, "graveyard", context, sorcerySpeed, landDone);
     addZoneSpellActions(out, actor, "exile", context, sorcerySpeed, landDone);
     addZoneSpellActions(out, actor, "commandZone", context, sorcerySpeed, landDone);
+    
+    // Habilidades activadas del campo de batalla
     addActivatedAbilities(out, actor, context, sorcerySpeed);
+    
+    // Habilidades especiales desde cementerio (unearth, embalm, etc)
+    addGraveyardAbilities(out, actor, context, sorcerySpeed);
 
     return out;
   }
@@ -155,6 +176,45 @@
         requires: sorcerySpeed ? "sorcery-or-instant" : "instant-only"
       });
     });
+  }
+
+  function addGraveyardAbilities(out, actor, context, sorcerySpeed) {
+    const cards = actor.graveyard;
+    if (!Array.isArray(cards)) return;
+    if (!sorcerySpeed) return; // Solo en fase principal con pila vacía
+
+    const graveyardAbilityKeywords = [
+      ["unearth", "Unearth"],
+      ["desenterrar", "Desenterrar"],
+      ["embalm", "Embalsamar"],
+      ["embalsamar", "Embalsamar"],
+      ["eternalize", "Eternalizar"],
+      ["eternizar", "Eternalizar"],
+      ["encore", "Encore"],
+      ["scavenge", "Carroñar"]
+    ];
+
+    cards.forEach((entry, index) => {
+      const data = hydrate(context, entry);
+      const oracle = String(data.oracle_text || "").toLowerCase();
+      
+      const abilityMode = keywordMode(oracle, graveyardAbilityKeywords);
+      if (abilityMode) {
+        out.push({
+          id: "engineActivateZone:graveyard:" + index + ":" + abilityMode.key,
+          type: "activateAbility",
+          label: abilityMode.label + ": " + (data.name || "?"),
+          source: "graveyard",
+          sourceIndex: index,
+          requires: "sorcery-only"
+        });
+      }
+    });
+  }
+
+  function keywordMode(oracle, list) {
+    const hit = list.find(([key]) => oracle.includes(key));
+    return hit ? { key: hit[0], label: hit[1] } : null;
   }
 
   function hydrate(context, value) {

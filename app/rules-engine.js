@@ -56,9 +56,23 @@
           actions.push(action("engineAdvancePhase", next.wrapsTurn ? "Siguiente turno" : "Avanzar fase", next.label, phase !== "Draw" || drawDone, phase !== "Draw" || drawDone));
           actions.push(action("enginePassPriority", "Pasar prioridad", "Ceder prioridad al siguiente jugador.", false));
         }
-        const playerActions = playablePlayerActions(state, context, { phase, stackTop, landDone });
-        playerActions.actions.forEach((item) => actions.push(item));
-        playerActions.notes.forEach((note) => notes.push(note));
+        // Usar action-orchestrator como fuente única de verdad
+        let legalActions = [];
+        if (window.MagicActionOrchestrator && window.MagicActionOrchestrator.listLegalActions) {
+          legalActions = window.MagicActionOrchestrator.listLegalActions(state, "user", context);
+        } else {
+          // Fallback: crear acciones básicas si action-orchestrator no está disponible
+          legalActions = [{ id: "enginePassPriority", type: "passPriority", label: "Pasar prioridad" }];
+        }
+        legalActions.forEach((item) => {
+          actions.push({
+            id: item.id,
+            label: item.label,
+            description: item.description || item.label,
+            primary: item.type !== "passPriority",
+            enabled: item.canAfford !== false
+          });
+        });
       } else if (stackTop) {
         notes.push("Hay un objeto en pila. Esperando prioridad de " + (priority ? priority.name : "?") + ".");
       }
@@ -88,148 +102,12 @@
     };
   }
 
-  function playablePlayerActions(state, context, turn) {
-    const user = state.players.find((player) => player.id === "user");
-    const actions = [];
-    const notes = [];
-    if (!user || state.game.priorityPlayerId !== "user") return { actions, notes };
-
-    const isMain = mainPhases.includes(turn.phase);
-    const stackEmpty = !turn.stackTop;
-    const sorcerySpeed = isMain && stackEmpty && state.game.activePlayerId === "user";
-    let hiddenByTiming = 0;
-    let unknown = 0;
-    let zoneActions = 0;
-
-    user.hand.forEach((name, index) => {
-      const data = hydrate(context, name);
-      const profile = timingProfile(data);
-      if (profile.isLand) {
-        if (sorcerySpeed && !turn.landDone) {
-          actions.push(action("enginePlayLand:" + index, "Jugar tierra: " + data.name, "Poner " + data.name + " en el campo.", true));
-        } else {
-          hiddenByTiming += 1;
-        }
-        return;
-      }
-      if (canCastNow(profile, sorcerySpeed)) {
-        actions.push(action("engineCastZone:hand:" + index + ":normal", castLabel(data, "Lanzar"), "Poner " + data.name + " en la pila desde la mano.", false));
-        return;
-      }
-      if (profile.knownSpell) {
-        hiddenByTiming += 1;
-        return;
-      }
-      if (profile.hasMadness) notes.push(data.name + " tiene Madness/Demencia: si se descarta, Codex debe abrir una ventana para lanzarla.");
-      unknown += 1;
-    });
-
-    user.graveyard.forEach((cardData, index) => {
-      const data = hydrate(context, cardData);
-      const profile = timingProfile(data);
-      const castMode = graveyardCastMode(profile);
-      const abilityMode = graveyardAbilityMode(profile);
-      if (castMode && canCastNow(profile, sorcerySpeed)) {
-        actions.push(action("engineCastZone:graveyard:" + index + ":" + castMode.key, castLabel(data, castMode.label), "Lanzar " + data.name + " desde cementerio.", false));
-        zoneActions += 1;
-      } else if (castMode) {
-        hiddenByTiming += 1;
-      }
-      if (abilityMode && sorcerySpeed) {
-        actions.push(action("engineActivateZone:graveyard:" + index + ":" + abilityMode.key, abilityMode.label + ": " + data.name, "Activar habilidad desde cementerio.", false));
-        zoneActions += 1;
-      }
-    });
-
-    user.exile.forEach((cardData, index) => {
-      const data = hydrate(context, cardData);
-      const profile = timingProfile(data);
-      const castMode = exileCastMode(profile);
-      if (castMode && canCastNow(profile, sorcerySpeed)) {
-        actions.push(action("engineCastZone:exile:" + index + ":" + castMode.key, castLabel(data, castMode.label), "Lanzar " + data.name + " desde exilio.", false));
-        zoneActions += 1;
-      } else if (castMode) {
-        hiddenByTiming += 1;
-      }
-    });
-
-    user.commandZone.forEach((cardData, index) => {
-      const data = hydrate(context, cardData);
-      const profile = timingProfile(data);
-      if (canCastNow(profile, sorcerySpeed)) {
-        actions.push(action("engineCastZone:commandZone:" + index + ":command", castLabel(data, "Lanzar desde mando"), "Lanzar " + data.name + " desde zona de mando.", false));
-        zoneActions += 1;
-      }
-    });
-
-    user.battlefield.forEach((cardData, index) => {
-      const data = hydrate(context, cardData);
-      if (hasActivatedAbility(data)) {
-        actions.push(action("engineActivateZone:battlefield:" + index + ":ability", "Activar: " + data.name, "Poner una habilidad activada en la pila.", false));
-        zoneActions += 1;
-      }
-    });
-
-    if (actions.length) notes.push("Acciones detectadas por fase, pila, prioridad y zona de origen. Costes y condiciones finas quedan para Codex/jugador.");
-    if (zoneActions) notes.push("El motor distingue lanzar desde mano, cementerio, exilio, mando y activar habilidades.");
-    if (hiddenByTiming) notes.push(hiddenByTiming + " carta/accion no encaja con esta ventana de tiempo.");
-    if (unknown) notes.push(unknown + " carta" + (unknown === 1 ? "" : "s") + " sin tipo local suficiente para sugerir accion.");
-    if (actions.some((item) => item.id.includes("engineActivateZone:battlefield"))) notes.push("Las habilidades activadas se ponen en pila salvo que sean habilidades de mana; si dudas, Codex debe juzgarlo.");
-    return { actions, notes };
-  }
-
+  
   function hydrate(context, value) {
     return context.hydrateCardData ? context.hydrateCardData(value) : value || {};
   }
 
-  function timingProfile(data) {
-    const types = Array.isArray(data.card_types) ? data.card_types : [];
-    const oracle = String(data.oracle_text || "").toLowerCase();
-    const hasFlash = types.includes("Instant") || /\bflash\b|\bdestello\b/.test(oracle);
-    const knownSpell = types.includes("Sorcery") || types.includes("Instant") || window.MagicCardRules.isPermanent(types);
-    return {
-      data,
-      types,
-      oracle,
-      isLand: types.includes("Land"),
-      isPermanent: window.MagicCardRules.isPermanent(types),
-      isInstantSpeed: hasFlash,
-      knownSpell,
-      hasMadness: /\bmadness\b|\bdemencia\b|\bmayhem\b/.test(oracle)
-    };
-  }
-
-  function canCastNow(profile, sorcerySpeed) {
-    if (!profile.knownSpell) return false;
-    return profile.isInstantSpeed || sorcerySpeed;
-  }
-
-  function graveyardCastMode(profile) {
-    return keywordMode(profile.oracle, graveyardCastKeywords);
-  }
-
-  function graveyardAbilityMode(profile) {
-    return keywordMode(profile.oracle, graveyardAbilityKeywords);
-  }
-
-  function exileCastMode(profile) {
-    return keywordMode(profile.oracle, exileCastKeywords) || (profile.oracle.includes("you may cast") && profile.oracle.includes("from exile") ? { key: "exile", label: "Lanzar desde exilio" } : null);
-  }
-
-  function keywordMode(oracle, list) {
-    const hit = list.find(([key]) => oracle.includes(key));
-    return hit ? { key: hit[0], label: hit[1] } : null;
-  }
-
-  function castLabel(data, prefix) {
-    return prefix + ": " + data.name;
-  }
-
-  function hasActivatedAbility(data) {
-    const oracle = String(data.oracle_text || "");
-    return oracle.includes(":") && !oracle.toLowerCase().includes("http");
-  }
-
+  
   function action(id, label, description, primary, enabled) {
     return { id, label, description, primary: Boolean(primary), enabled: enabled !== false };
   }

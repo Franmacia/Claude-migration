@@ -31,6 +31,7 @@
   let pendingDeckPlayerId = null;
   let cardCatalog = cloneCatalog(cardDb.builtInCardCatalog);
   let state = loadLocalState() || defaultState();
+  let pendingCastAction = null; // Guarda la acción de cast pendiente mientras se eligen costes alternativos
 
   const el = {
     statusLine: document.getElementById("statusLine"),
@@ -66,6 +67,13 @@
     deckLoadCancelBtn: document.getElementById("deckLoadCancelBtn"),
     deckLoadCloseBtn: document.getElementById("deckLoadCloseBtn"),
     deckLoadBackdrop: document.getElementById("deckLoadBackdrop"),
+    alternativeCostModal: document.getElementById("alternativeCostModal"),
+    alternativeCostTitle: document.getElementById("alternativeCostTitle"),
+    alternativeCostSummary: document.getElementById("alternativeCostSummary"),
+    alternativeCostOptions: document.getElementById("alternativeCostOptions"),
+    alternativeCostCloseBtn: document.getElementById("alternativeCostCloseBtn"),
+    alternativeCostCancelBtn: document.getElementById("alternativeCostCancelBtn"),
+    alternativeCostApplyBtn: document.getElementById("alternativeCostApplyBtn"),
     fileInput: document.getElementById("fileInput"),
     deckInput: document.getElementById("deckInput")
   };
@@ -1252,6 +1260,118 @@
     });
   }
 
+  // --- Alternative Cost Modal Functions ---
+  
+  function showAlternativeCostModal(cardData, zone, index, callback) {
+    const alternatives = window.MagicCardRules.detectAlternativeCosts(cardData);
+    if (!alternatives.length) {
+      // No hay costes alternativos, ejecutar callback directamente
+      callback({ mode: "normal", selectedCosts: [] });
+      return;
+    }
+
+    pendingCastAction = { cardData, zone, index, callback };
+    
+    // Configurar el modal
+    el.alternativeCostTitle.textContent = "Costes alternativos para " + (cardData.name || "Carta");
+    el.alternativeCostSummary.textContent = "Selecciona los costes adicionales que quieres pagar:";
+    
+    // Limpiar opciones anteriores
+    el.alternativeCostOptions.textContent = "";
+    
+    // Crear opciones para cada coste alternativo
+    alternatives.forEach((alt, altIndex) => {
+      const option = document.createElement("div");
+      option.className = "alternative-cost-option";
+      option.dataset.altIndex = altIndex;
+      
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.id = "alt-cost-" + altIndex;
+      
+      const content = document.createElement("div");
+      content.className = "alternative-cost-option-content";
+      
+      const title = document.createElement("div");
+      title.className = "alternative-cost-option-title";
+      title.textContent = alt.kind.charAt(0).toUpperCase() + alt.kind.slice(1);
+      
+      const cost = document.createElement("div");
+      cost.className = "alternative-cost-option-cost";
+      cost.textContent = alt.cost || "{0}";
+      
+      const description = document.createElement("div");
+      description.className = "alternative-cost-option-description";
+      description.textContent = getAlternativeCostDescription(alt.kind);
+      
+      content.append(title, cost, description);
+      option.append(checkbox, content);
+      
+      // Event listener para selección
+      option.addEventListener("click", (e) => {
+        if (e.target.type !== "checkbox") {
+          checkbox.checked = !checkbox.checked;
+        }
+        option.classList.toggle("selected", checkbox.checked);
+      });
+      
+      el.alternativeCostOptions.appendChild(option);
+    });
+    
+    // Mostrar el modal
+    el.alternativeCostModal.hidden = false;
+  }
+
+  function getAlternativeCostDescription(kind) {
+    const descriptions = {
+      "kicker": "Paga este coste adicional para mejorar el efecto del hechizo.",
+      "flashback": "Paga este coste para lanzar esta carta desde tu cementerio. Se exilia al resolver.",
+      "escape": "Paga este coste para lanzar esta carta desde tu cementerio. Se exilia al resolver.",
+      "disturb": "Paga este coste para lanzar esta carta desde tu cementerio por su coste de disturb.",
+      "buyback": "Paga este coste adicional para que esta carta regrese a tu mano en lugar de al cementerio.",
+      "overload": "Paga este coste en lugar del coste de mana para afectar a todos los objetivos válidos.",
+      "entwine": "Paga este coste adicional para obtener ambos modos de un hechizo con elección.",
+      "additional": "Coste adicional requerido para lanzar este hechizo."
+    };
+    return descriptions[kind] || "Coste alternativo.";
+  }
+
+  function hideAlternativeCostModal() {
+    el.alternativeCostModal.hidden = true;
+    pendingCastAction = null;
+  }
+
+  function applyAlternativeCosts() {
+    if (!pendingCastAction) return;
+    
+    const selectedCosts = [];
+    const options = el.alternativeCostOptions.querySelectorAll(".alternative-cost-option");
+    
+    options.forEach((option) => {
+      const checkbox = option.querySelector("input[type='checkbox']");
+      if (checkbox.checked) {
+        const altIndex = parseInt(option.dataset.altIndex);
+        const alternatives = window.MagicCardRules.detectAlternativeCosts(pendingCastAction.cardData);
+        if (alternatives[altIndex]) {
+          selectedCosts.push(alternatives[altIndex]);
+        }
+      }
+    });
+    
+    // Determinar el modo de lanzamiento
+    let mode = "normal";
+    if (selectedCosts.length === 1) {
+      mode = selectedCosts[0].kind;
+    } else if (selectedCosts.length > 1) {
+      // Si hay múltiples costes, usar el primero como modo principal
+      mode = selectedCosts[0].kind;
+    }
+    
+    // Ejecutar callback con los costes seleccionados
+    pendingCastAction.callback({ mode, selectedCosts });
+    hideAlternativeCostModal();
+  }
+
   function renderLibrarySearch() {
     return window.MagicLibrarySearch.render(librarySearchContext());
   }
@@ -1359,13 +1479,30 @@
   });
 
   function handleEngineAction(action) {
+    if (action.startsWith("engineCastZone:")) {
+      const parts = action.split(":");
+      const zone = parts[1];
+      const index = Number(parts[2]);
+      const mode = parts[3] || "normal";
+      
+      // Obtener datos de la carta para verificar costes alternativos
+      const user = playerById("user");
+      if (user && user[zone] && user[zone][index]) {
+        const cardData = hydrateCardData(user[zone][index]);
+        
+        // Mostrar modal de costes alternativos
+        showAlternativeCostModal(cardData, zone, index, (result) => {
+          mutate(() => {
+            castFromZone(zone, index, result.mode);
+          });
+        });
+      }
+      return;
+    }
+    
     mutate(() => {
       if (action.startsWith("enginePlayLand:")) playLandFromHand(Number(action.split(":")[1]));
       if (action.startsWith("engineCastHand:")) castFromHand(Number(action.split(":")[1]));
-      if (action.startsWith("engineCastZone:")) {
-        const parts = action.split(":");
-        castFromZone(parts[1], Number(parts[2]), parts[3] || "normal");
-      }
       if (action.startsWith("engineActivateZone:")) {
         const parts = action.split(":");
         activateFromZone(parts[1], Number(parts[2]), parts[3] || "ability");
@@ -1742,6 +1879,33 @@
 
   el.librarySearchShuffleBtn.addEventListener("click", () => {
     mutate(() => cancelLibrarySearch(true));
+  });
+
+  // Alternative Cost Modal Event Listeners
+  el.alternativeCostCloseBtn.addEventListener("click", () => {
+    hideAlternativeCostModal();
+  });
+
+  el.alternativeCostCancelBtn.addEventListener("click", () => {
+    if (pendingCastAction && pendingCastAction.callback) {
+      // Ejecutar callback sin costes alternativos
+      pendingCastAction.callback({ mode: "normal", selectedCosts: [] });
+    }
+    hideAlternativeCostModal();
+  });
+
+  el.alternativeCostApplyBtn.addEventListener("click", () => {
+    applyAlternativeCosts();
+  });
+
+  // Cerrar al hacer clic en el backdrop
+  el.alternativeCostModal.addEventListener("click", (e) => {
+    if (e.target === el.alternativeCostModal || e.target.dataset.alternativeCostCancel === "true") {
+      if (pendingCastAction && pendingCastAction.callback) {
+        pendingCastAction.callback({ mode: "normal", selectedCosts: [] });
+      }
+      hideAlternativeCostModal();
+    }
   });
 
   document.getElementById("addSeenBtn").addEventListener("click", () => {

@@ -8,8 +8,47 @@ const source = fs.readFileSync(path.join(root, "app", "ai-rival.js"), "utf8");
 
 async function run() {
   {
-    const sandbox = { window: {} };
+    // Crear mock de MagicActionOrchestrator para el test
+    const mockActionOrchestrator = {
+      listLegalActions: function(state, actorId, context) {
+        // Simular acciones legales básicas
+        const actions = [];
+        if (state.game.phase === "Draw" && state.game.activePlayerId === actorId) {
+          actions.push({
+            id: "engineDrawTurn",
+            type: "drawCard",
+            label: "Robo de turno",
+            canAfford: true
+          });
+        }
+        actions.push({
+          id: "enginePassPriority",
+          type: "passPriority",
+          label: "Pasar prioridad",
+          canAfford: true
+        });
+        return actions;
+      }
+    };
+    
+    const sandbox = { 
+      window: {
+        MagicActionOrchestrator: mockActionOrchestrator
+      },
+      console: console
+    };
+    
+    // Hacer el mock globalmente accesible
+    sandbox.MagicActionOrchestrator = mockActionOrchestrator;
+    
+    // Verificar que el mock esté disponible
+    console.log("Mock MagicActionOrchestrator:", sandbox.window.MagicActionOrchestrator);
+    console.log("Global MagicActionOrchestrator:", sandbox.MagicActionOrchestrator);
+    
     vm.runInNewContext(source, sandbox, { filename: "ai-rival.js" });
+    
+    // Verificar después de cargar
+    console.log("After load - MagicActionOrchestrator:", sandbox.window.MagicActionOrchestrator);
     const state = {
       game: { phase: "Draw", activePlayerId: "opponent_a", priorityPlayerId: "opponent_a" },
       players: [

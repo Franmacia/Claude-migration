@@ -1347,6 +1347,142 @@ body {
     font-size: 26px;
   }
 
+/* Alternative Cost Modal */
+.alternative-cost-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.alternative-cost-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.alternative-cost-panel {
+  position: relative;
+  background: var(--surface);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  max-width: 500px;
+  width: 90%;
+  max-height: 70vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.alternative-cost-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.alternative-cost-head h2 {
+  margin: 0 0 4px 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.alternative-cost-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.alternative-cost-close-btn {
+  background: none;
+  border: none;
+  font-size: 20px;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+}
+
+.alternative-cost-close-btn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.alternative-cost-options {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.alternative-cost-option {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.alternative-cost-option:hover {
+  border-color: var(--teal);
+  background: var(--surface-2);
+}
+
+.alternative-cost-option.selected {
+  border-color: var(--teal);
+  background: rgba(39, 117, 111, 0.1);
+}
+
+.alternative-cost-option input[type="checkbox"] {
+  margin-right: 12px;
+  transform: scale(1.2);
+}
+
+.alternative-cost-option-content {
+  flex: 1;
+}
+
+.alternative-cost-option-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.alternative-cost-option-cost {
+  color: var(--gold);
+  font-family: monospace;
+  font-size: 14px;
+}
+
+.alternative-cost-option-description {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.alternative-cost-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+}
+
+.alternative-cost-foot button {
+  min-height: 36px;
+}
+
   .start-grid,
   .start-deck-row {
     grid-template-columns: 1fr;
